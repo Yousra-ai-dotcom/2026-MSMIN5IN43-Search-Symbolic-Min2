@@ -1,348 +1,108 @@
+# T2 — Cahier des charges du mini-DSL
 
-# Task 2 - Mini-DSL Query Generation
+## Objectif et périmètre
 
-## 1. Objective
+Transformer une recherche de produits en langage naturel en une requête
+formelle, puis vérifier sa forme et mesurer sa fidélité à la demande.
+T2 utilise le catalogue synthétique partagé de `data/catalog.json` et le
+moteur commun. Il ne développe pas un autre client LLM.
 
-Transform natural language product search requests into valid queries expressed in a Domain-Specific Language (DSL).
+La livraison T2 comprend le prompt, les grammaires Lark/GBNF, le parseur,
+l’exécution sur catalogue, les métriques sémantiques, les cas synthétiques,
+les tests et les résultats réels des quatre méthodes. Le benchmark global
+JSON/DSL/Z3 et l’application Streamlit restent des travaux collectifs distincts.
 
-The generated queries must respect a formal grammar and accurately represent the user's search requirements.
+## Langage requis
 
-This task evaluates the impact of constrained decoding on syntactic validity and semantic correctness.
+Une recherche commence par `FIND`, suivi d’un type de produit. Elle peut
+comporter une clause `WHERE`. Sans filtre demandé, elle sélectionne tous les
+produits de ce type, sans ajouter implicitement de disponibilité.
 
-## 2. Example
-
-User input:
-
-"Find available laptops with at least 16 GB of RAM and a maximum price of 800 euros."
-
-Expected DSL query:
-
-    FIND laptop WHERE ram_gb >= 16 AND price <= 800 AND stock > 0
-
-Expected product identifiers:
-
-    ["L002", "L006"]
-
-The generated query must be independently parsed and executed against the synthetic product catalog.
-
-## 3. Files to implement
-
-| File | Responsibility |
+| Type | Champs numériques autorisés |
 |---|---|
-| data/dsl_cases.json | Create synthetic DSL benchmark cases. |
-| src/grammars/products.lark | Define the formal DSL grammar. |
-| src/tasks/dsl_task.py | Implement the task-specific prompt builder. |
-| src/validators/dsl_validator.py | Implement query parsing, execution and semantic evaluation. |
-| tests/test_dsl.py | Implement executable unit tests. |
-
-## 4. Mini-DSL specification
-
-The DSL must support product searches using a simple and restricted query language.
-
-### Supported categories
-
-- laptop
-- monitor
-- keyboard
-- mouse
-
-### Supported numerical fields
-
-- price
-- ram_gb
-- storage_gb
-- screen_inches
-- stock
-
-### Supported comparison operators
-
-- Equal to: =
-- Not equal to: !=
-- Greater than: >
-- Greater than or equal to: >=
-- Less than: <
-- Less than or equal to: <=
-
-### Supported logical operators
-
-- AND
-- OR
-
-The initial implementation supports conjunctions and disjunctions of numerical conditions, with AND taking precedence over OR.
-
-The grammar must support searches with or without filtering conditions.
-
-Only fields applicable to the selected product category may be used.
-
-### Example queries
-
-    FIND laptop WHERE price <= 800
-
-    FIND laptop WHERE ram_gb >= 16 AND stock > 0
-
-    FIND monitor WHERE screen_inches >= 24 AND price <= 200
-
-    FIND keyboard WHERE price <= 50
-
-    FIND mouse WHERE stock > 0 AND price <= 30
-
-    FIND laptop WHERE price <= 500 OR ram_gb >= 32
-
-    FIND monitor
-
-## 5. Formal grammar
-
-Define the DSL grammar in src/grammars/products.lark using Lark.
-
-The grammar must explicitly define valid categories, numerical fields, comparison operators, logical operators and numerical values.
-
-Implement an equivalent GBNF grammar for grammar-guided generation in coordination with the shared generation engine.
-
-The generation grammar and independent parsing grammar must describe the same language.
-
-The parser must reject malformed queries, unsupported operators, unknown fields and unexpected content.
-
-Category-specific field restrictions must be independently checked during validation.
-
-Do not use Python eval or exec to execute generated queries.
-
-## 6. Benchmark dataset
-
-Create approximately 30 synthetic benchmark cases in data/dsl_cases.json, starting with a small subset for initial integration.
-
-Include the following scenarios:
-
-- Simple product searches.
-- Searches involving multiple conditions.
-- Searches using AND and OR.
-- Budget limits and exact boundary values.
-- RAM and storage requirements.
-- Monitor size requirements.
-- Stock availability requirements.
-- Queries returning multiple products.
-- Queries returning no products.
-- Ambiguous or unsupported requests.
-
-Each benchmark case must follow the TestCase structure defined in src/contracts.py.
-
-Expected product identifiers must be determined independently using the shared catalog.
-
-Expected answers must never be included in the generation prompt.
-
-Unsupported requests must follow an explicit evaluation policy and must not be silently treated as valid searches.
-
-## 7. Prompt builder
-
-Implement the following function in src/tasks/dsl_task.py:
-
-    def build_prompt(case: TestCase) -> str:
-
-The prompt must describe the supported DSL syntax, categories, fields and operators.
-
-The prompt must instruct the model to generate a query representing the user's requirements.
-
-Do not implement a separate LLM engine inside this module.
-
-## 8. Independent validator
-
-Implement the following function in src/validators/dsl_validator.py:
-
-    def validate(output: str, case: TestCase) -> ValidationResult:
-
-The validator must independently perform the following operations:
-
-- Parse the generated query using Lark.
-- Verify that the query respects the formal grammar.
-- Check category-specific field restrictions.
-- Extract the selected product category and filtering conditions.
-- Execute the query safely against data/catalog.json.
-- Retrieve the matching product identifiers.
-- Compare the returned identifiers with the expected results.
-- Evaluate whether the generated conditions accurately represent the user requirements.
-- Return a ValidationResult compatible with src/contracts.py.
-- Provide useful error messages when validation fails.
-
-The validator must not silently correct malformed queries.
-
-A syntactically valid query may still be semantically incorrect.
-
-Equivalent queries must not be rejected solely because their textual representations differ.
-
-Matching product identifiers alone do not guarantee semantic equivalence, especially when both queries return an empty result.
-
-## 9. Semantic evaluation
-
-Compare the generated query results with the expected product identifiers using precision, recall and F1-score.
-
-An exact match between the generated and expected product sets must be recorded separately.
-
-When both result sets are empty, the result-set score is 1, but the query conditions must also be checked against the intended requirements.
-
-Use reference conditions or additional controlled catalog cases to detect queries that accidentally return the expected products despite incorrect filtering conditions.
-
-Document the semantic scoring policy and apply it consistently across all generation methods.
-
-## 10. Generation methods
-
-The DSL task must support the four shared generation methods.
-
-### M1 - Baseline
-
-Generate a DSL query using a simple prompt without enforcing a grammar during generation.
-
-### M2 - Structured Outputs
-
-Generate a JSON object containing the DSL query in a string property named query.
-
-Example:
-
-    {
-        "query": "FIND laptop WHERE price <= 800"
-    }
-
-The JSON Schema enforces the response structure but does not guarantee that the DSL query itself respects the grammar.
-
-The shared generation engine must extract the query before applying the independent DSL validator.
-
-Invalid JSON wrappers must be recorded as generation failures.
-
-### M3 - Grammar-guided decoding
-
-Use an explicit grammar to restrict the generated tokens and enforce valid DSL syntax during generation.
-
-### M4 - Post-validation
-
-Generate a DSL query, validate it independently and retry with validation feedback when the output is invalid.
-
-The maximum number of generation attempts is limited to three.
-
-Validation feedback must not reveal the expected benchmark answer.
-
-The same independent DSL validator must be used for all four methods.
-
-## 11. Unit tests
-
-Implement executable pytest tests in tests/test_dsl.py.
-
-Required test scenarios:
-
-- Valid query without filtering conditions.
-- Valid query with one condition.
-- Valid query with multiple conditions.
-- Valid query using AND.
-- Valid query using OR.
-- Correct logical operator precedence.
-- Unknown product category.
-- Unknown filtering field.
-- Field incompatible with the selected category.
-- Invalid comparison operator.
-- Missing comparison value.
-- Malformed query.
-- Empty generated output.
-- Query returning no products.
-- Query returning multiple products.
-- Exact price boundary.
-- Correct syntax but incorrect semantic result.
-- Equivalent queries producing the same correct result.
-- Incorrect query accidentally producing an empty expected result.
-- Unexpected or potentially unsafe query content.
-
-Run the tests from the groupe-constrainai directory using:
-
-    python -m pytest tests/test_dsl.py -v
-
-Document the actual test results and correct any detected failures.
-
-## 12. Evaluation metrics
-
-Evaluate the following metrics for each generation method:
-
-- Syntax validity rate.
-- Overall validity rate.
-- Semantic quality score.
-- Exact result-set match rate.
-- Precision, recall and F1-score.
-- Generation latency.
-- Token consumption.
-- Number of generation attempts.
-- Failure types.
-
-Record the results using the shared benchmark pipeline.
-
-Do not invent experimental measurements.
-
-## 13. Failure analysis
-
-Analyze the difference between syntactically valid queries and semantically correct queries.
-
-Identify common LLM errors, including unsupported operators, incorrect categories, missing conditions and incorrect numerical values.
-
-Compare the effectiveness of structured generation, grammar-guided decoding and post-validation.
-
-Analyze whether constrained decoding affects semantic quality, latency and token consumption.
-
-Document the limitations of the simplified DSL.
-
-## 14. Additional shared responsibilities
-
-The DSL task owner is also responsible for implementing and coordinating the shared generation pipeline.
-
-| File | Responsibility |
+| `laptop` | `price`, `stock`, `ram_gb`, `storage_gb` |
+| `monitor` | `price`, `stock`, `screen_inches` |
+| `keyboard`, `mouse` | `price`, `stock` |
+
+- Comparaisons : `=`, `!=`, `<`, `<=`, `>`, `>=`.
+- Logique : `AND`, `OR`, avec priorité de `AND`.
+- Valeurs : nombres non négatifs, point décimal facultatif, sans unité.
+- Les champs inapplicables au type choisi doivent être rejetés.
+- Les champs inconnus, opérateurs non pris en charge et contenus supplémentaires
+  doivent être rejetés sans réparation silencieuse.
+- Les filtres textuels, connexions, tris, limites et parenthèses sont hors langage.
+- La grammaire de génération et le parseur indépendant doivent reconnaître la
+  même syntaxe ; les restrictions de champs sont vérifiées séparément.
+
+## Séparation des responsabilités
+
+`build_prompt(case) -> str` décrit le langage et la demande sans utiliser
+`expected`. Les mêmes règles sémantiques s’appliquent aux quatre méthodes.
+
+`validate(output, case) -> ValidationResult` contrôle uniquement la syntaxe
+et les champs applicables. Il ne consulte pas `expected` et constitue le
+callback utilisé par le moteur, notamment pour les retries de M4.
+
+`evaluate(output, case)` intervient après génération. Il exécute la requête
+sans `eval` ni `exec`, compare les produits et les conditions aux références,
+et fournit les métriques détaillées sans modifier la validité opérationnelle.
+Une mauvaise réponse sémantique ou une erreur de référence ne doit jamais
+provoquer une nouvelle génération.
+
+## Quatre méthodes à comparer
+
+| Méthode | Exigence |
 |---|---|
-| src/contracts.py | Maintain shared interfaces and data structures. |
-| src/llm.py | Implement the common LLM backend. |
-| src/methods.py | Implement the four generation methods. |
-| src/benchmark.py | Execute comparative experiments and export results. |
-| src/app.py | Implement the functional demonstration if time permits. |
-| tests/test_methods.py | Test the shared generation methods and failure handling. |
-| tests/test_integration.py | Test integration of the three tasks. |
-| requirements.txt | Maintain reproducible Python dependencies. |
+| M1 | Génération libre du DSL, sans contrainte de décodage. |
+| M2 | Objet JSON contenant la chaîne `query` ; extraction avant validation DSL. Le schéma de l’enveloppe ne garantit pas la requête. |
+| M3 | Décodage guidé par la grammaire GBNF. |
+| M4 | Génération libre et validation opérationnelle, trois tentatives au maximum ; coûts cumulés sur toutes les tentatives. |
 
-Use the same LLM and comparable generation parameters for all methods whenever technically possible.
+Les comparaisons utilisent le même modèle, les mêmes cas et des paramètres
+comparables. Les mesures manquantes restent indisponibles, jamais inventées.
+Les résultats défavorables et erreurs doivent être conservés.
 
-Record model errors, timeouts and unavailable measurements explicitly.
+## Données et évaluation attendues
 
-For post-validation, include the latency and token consumption of all attempts.
+Le jeu contient environ 30 cas synthétiques conformes à `TestCase` : recherches
+simples, comparaisons numériques, AND/OR, budgets, RAM, stockage, écran, stock,
+bornes exactes, résultats multiples ou vides, ambiguïtés et demandes hors langage.
+Les IDs attendus sont vérifiés indépendamment sur le catalogue partagé.
 
-Keep the benchmark reproducible and provide a demonstration fallback when the LLM is unavailable.
+L’évaluation distingue syntaxe, contraintes opérationnelles et qualité
+sémantique. Elle conserve précision, rappel, F1, correspondance exacte des IDs,
+équivalence des conditions, latence, tokens, tentatives et erreurs.
+La politique de score et les conventions sur les ensembles vides sont définies
+dans [DSL.md](DSL.md). Les conditions doivent être comparées pour détecter les
+bons résultats obtenus par coïncidence, notamment les ensembles vides.
 
-All team members must participate in integration testing and code reviews.
+Les clarifications sont analysées séparément des recherches prises en charge.
+Leur annotation reste réservée à l’évaluation ; la grammaire actuelle ne possède
+pas de réponse de clarification. L’évaluation complémentaire distingue les cas
+ayant servi au développement du prompt des autres cas du même jeu.
 
-## 15. Git workflow
+## Critères de vérification
 
-Work on a dedicated branch named feature/dsl-engine.
+Les tests doivent couvrir les requêtes sans filtre, chaque comparateur,
+AND/OR et leur priorité, champs et types inconnus ou incompatibles, sorties
+vides ou malformées, contenu dangereux, frontières numériques, résultats vides
+ou multiples, formulations équivalentes et erreurs sémantiques malgré des IDs
+corrects. Ils doivent aussi vérifier l’indépendance des retries vis-à-vis des
+références, les erreurs de données et les cumuls de mesure.
 
-Make regular commits with descriptive messages.
+Les tests simulés et les expériences avec le véritable modèle sont identifiés
+séparément. Les commandes et résultats réellement exécutés sont documentés.
 
-Only modify files inside groupe-constrainai.
+## Livrables, intégration et organisation
 
-Coordinate shared interface changes with the other team members.
+- `src/tasks/dsl_task.py`, les deux grammaires et le validateur indépendant.
+- `data/dsl_cases.json`, tests Python et contrôle natif facultatif des grammaires.
+- Un seul script d’expériences T2, résultats bruts et synthèse expérimentale.
+- [DSL.md](DSL.md) : implémentation et interfaces d’intégration.
+- [T2_RESULTS.md](T2_RESULTS.md) : protocole, résultats et limites observées.
+- README : installation, lancement et déclaration générale d’assistance IA.
 
-Do not commit credentials, environment files, model weights, virtual environments or caches.
-
-## 16. Expected deliverables
-
-- Formal DSL grammar.
-- Equivalent grammar for constrained generation.
-- Synthetic DSL benchmark dataset.
-- Functional prompt builder.
-- Independent parser and query executor.
-- Semantic evaluation mechanism.
-- Executable unit tests and documented results.
-- Shared LLM generation engine.
-- Four functional generation methods.
-- Reproducible benchmark pipeline.
-- Integration of the three generation tasks.
-- Analysis of limitations and failure scenarios.
-- Visible Git contributions.
-- Contribution to the presentation slides.
-
-## 17. References
-
-- Course notebook: 03c_Constrained_Decoding_Python.ipynb.
-- Course notebook: 03_Structured_Outputs.ipynb.
-- Willard and Louf, Efficient Guided Generation for LLMs, arXiv:2307.09702.
-- Lark documentation: https://lark-parser.readthedocs.io/
-- llama.cpp repository: https://github.com/ggml-org/llama.cpp
-- pytest documentation: https://docs.pytest.org/
-
+Les contrats partagés sont ceux de `src/contracts.py`. Les évolutions communes
+se coordonnent avec les responsables JSON/Z3 ; T2 n’en modifie pas les fichiers.
+Le travail reste dans `groupe-constrainai`, sur `feat/llm-dsl`. Les secrets,
+fichiers `.env`, environnements et poids de modèles ne sont pas publiés.
