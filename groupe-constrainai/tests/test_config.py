@@ -1,6 +1,7 @@
 """T3 tests. No LLM server is needed; mocked objects are explicitly labelled."""
 
 import json
+import re
 from dataclasses import replace
 from itertools import product
 from unittest.mock import Mock
@@ -280,6 +281,24 @@ def test_dataset_shape():
     for case in CASES:
         assert case.task == TaskType.CONFIG
         assert case.context["requirements"] == case.expected["requirements"]
+
+
+PHRASES = {
+    "max_budget": r"(-?\d+) euros?",
+    "min_ram_gb": r"(\d+) Go de RAM",
+    "min_storage_gb": r"(\d+) Go de stockage",
+    "min_screen_inches": r"(\d+) pouces",
+}
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c.case_id)
+def test_request_numbers_match_structured_requirements(case):
+    found = {name: int(m.group(1)) for name, pattern in PHRASES.items()
+             if (m := re.search(pattern, case.prompt))}
+    assert found == case.context["requirements"]
+    minimums = len(found) - ("max_budget" in found)
+    explicit = re.findall(r"[Aa]u moins|d'au moins|minimum(?! \d)", case.prompt)
+    assert len(explicit) >= minimums, "every hardware requirement is worded as a minimum"
 
 
 @pytest.mark.parametrize("case", EVALUABLE, ids=lambda c: c.case_id)
