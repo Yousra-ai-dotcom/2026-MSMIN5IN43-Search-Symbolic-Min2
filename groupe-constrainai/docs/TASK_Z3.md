@@ -312,3 +312,7 @@ Participate in code reviews and integration tests.
 - Z3 repository: https://github.com/Z3Prover/z3
 - JSON Schema documentation: https://json-schema.org/
 - pytest documentation: https://docs.pytest.org/
+
+## 16. Implementation notes
+
+See [Z3.md](Z3.md) for the implementation, test results and limitations (working branch: feat/config-z3).
