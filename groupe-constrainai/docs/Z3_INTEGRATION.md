@@ -11,15 +11,22 @@ engine.run(case, method, build_prompt(case), validate,
 result, details = analyze(output, case)  # détails pour l'analyse des échecs
 ```
 
-## Points à décider avec le groupe
+## Décisions validées par la responsable de l'intégration
 
-1. Valider le format de refus `{"no_solution": true}`.
-2. M4 : le moteur commun n'envoie volontairement qu'un message générique ; le test `test_retry_does_not_expose_expected_answer` interdit de recopier les messages du validateur. Or TASK_Z3 demande un retour utile. Les messages T3 sont construits à partir de la sortie, des exigences publiques et du catalogue, jamais de `expected`. Les transmettre (par exemple uniquement pour la tâche config) demande une décision de la responsable du moteur, une adaptation de ce test et de nouvelles exécutions pour les tâches concernées. Un essai d'ajout pour toutes les tâches fait échouer ce test (1 échec, 276 réussis).
-3. Benchmark : exclure des taux les cas dont `expected.feasible` vaut `null` ; compter `unknown` à part.
+1. Format de refus : `{"no_solution": true}`.
+2. M4 : message générique du moteur commun, identique pour les trois tâches. `methods.py` et `llm.py` ne sont pas modifiés par T3.
+3. Les exigences structurées restent dans `context.requirements` ; la limite est documentée dans [Z3.md](Z3.md).
 
-## Texte proposé pour le README commun
+## Pour le benchmark global
 
-- Tests fonctionnels Z3 : 113 tests réussis, sans modèle LLM (`python -m pytest tests/test_config.py -v`).
-- T3 : 30 cas synthétiques ; vérification de la configuration réellement générée avec Z3 ; refus vérifiés par un test de faisabilité. Détails : [docs/Z3.md](docs/Z3.md).
-- Résultats avec un vrai LLM : à mesurer.
+- Passer au moteur un cas sans `expected` (conserver `context.requirements`).
+- Calculer les taux sur les cas dont `expected.feasible` n'est pas `null` ; présenter les 2 autres à part.
+- Ne jamais compter comme valide une erreur de génération ou un `unknown`.
+- Comparer les latences avec la durée mesurée autour de `engine.run()`.
+- `src/check_config_live.py` réutilise `RecordingClient`, `audit_run`, `preflight` et `total_if_known` de `src/check_dsl_live.py`.
+
+## État
+
+- Tests T3 : 154 réussis ; suite complète : 318 réussis (sans modèle LLM).
+- Expériences réelles (24 puis 120 évaluations) : **à exécuter**.
 - Assistance IA : T3 développée avec l'aide de Claude (Anthropic).

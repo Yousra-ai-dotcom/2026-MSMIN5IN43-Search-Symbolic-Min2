@@ -15,9 +15,9 @@ Demande → prompt → M1/M2/M3/M4 → JSON → contrôle de structure → Z3 �
 Vérification (variables fixées) différente de la faisabilité (variables libres). UNKNOWN n'est jamais accepté.
 
 ## Slide 5 — Validation du vérificateur
-113 tests ; comparaison à une énumération Python ; 30 cas dont 10 infaisables.
+154 tests T3 sans LLM ; comparaison à une énumération Python ; 30 cas dont 10 infaisables.
 
 ## Slide 6 — Résultats (à compléter avec les vraies mesures)
 
 ## Slide 7 — Limites
-Connectique simplifiée, catalogue petit, exigences fournies structurées, M4 sans erreurs détaillées dans le moteur actuel.
+Connectique simplifiée, catalogue petit, retour M4 générique, exigences fournies structurées.
