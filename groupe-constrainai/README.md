@@ -44,7 +44,9 @@ Le projet utilise un catalogue synthétique de produits informatiques contenant 
 
 Les quatre méthodes seront comparées sur les trois tâches afin d'étudier leur influence sur la validité des sorties, la qualité sémantique, la latence et la consommation de tokens.
 
-Pour la tâche mini-DSL, la méthode Structured Outputs utilisera une structure JSON contenant la requête. La validité de la requête elle-même sera vérifiée séparément.
+Pour la tâche mini-DSL, Structured Outputs utilise une structure JSON contenant la requête. La validation opérationnelle contrôle la syntaxe et les champs autorisés ; l’évaluation sémantique compare ensuite les résultats et les conditions aux références, après la génération. Les nouvelles tentatives de M4 ne consultent jamais les réponses attendues.
+
+La [documentation du mini-DSL](docs/DSL.md) décrit le langage, les interfaces, l’algorithme d’équivalence, les métriques et les limites. Les 30 cas synthétiques comprennent 28 recherches évaluables et 2 demandes nécessitant une clarification, analysées séparément.
 
 ## Architecture
 
@@ -163,7 +165,7 @@ groupe-constrainai/
 | Streamlit | Interface de démonstration envisagée |
 | Git et GitHub | Gestion de versions et collaboration |
 
-Le modèle LLM définitif, sa version, sa licence et ses paramètres de génération seront documentés après validation technique.
+Le modèle local utilisé pour T2, sa quantification et ses paramètres sont documentés dans [docs/T2_RESULTS.md](docs/T2_RESULTS.md). Le protocole commun aux trois tâches reste à coordonner avec le groupe.
 
 Pour davantage de détails, consulter [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -181,7 +183,7 @@ Pour davantage de détails, consulter [docs/ARCHITECTURE.md](docs/ARCHITECTURE.m
 ```bash
 git clone https://github.com/Yousra-ai-dotcom/2026-MSMIN5IN43-Search-Symbolic-Min2.git
 cd 2026-MSMIN5IN43-Search-Symbolic-Min2
-git switch groupe-constrainai
+git switch feat/llm-dsl
 cd groupe-constrainai
 ```
 
@@ -234,7 +236,7 @@ Le fichier `.env`, les clés API, les tokens, les mots de passe et les poids des
 
 ### Configuration du moteur LLM
 
-Les instructions d'installation du moteur LLM, de récupération du modèle et de lancement du serveur seront complétées après validation de la solution technique.
+Les essais T2 utilisent le serveur llama.cpp local annoncé sous l’alias `qwen2.5-1.5b-instruct`, accessible sur `http://127.0.0.1:8080/v1`. Le script vérifie sa santé et le modèle annoncé avant toute génération. Les paramètres et la quantification utilisés sont détaillés dans [docs/T2_RESULTS.md](docs/T2_RESULTS.md).
 
 Les poids du modèle seront conservés localement et exclus du dépôt Git.
 
@@ -242,7 +244,7 @@ Les poids du modèle seront conservés localement et exclus du dépôt Git.
 
 Toutes les commandes suivantes doivent être exécutées depuis le dossier `groupe-constrainai/`, avec l'environnement virtuel activé.
 
-Les commandes de lancement du benchmark et de la démonstration correspondent aux interfaces prévues et seront vérifiées après leur implémentation.
+La tâche T2 et son script d’expériences sont fonctionnels. Les commandes du benchmark global et de la démonstration ci-dessous sont des interfaces prévues : leur implémentation reste à réaliser.
 
 ### Exécuter le benchmark
 
@@ -259,6 +261,17 @@ python -m streamlit run src/app.py
 ```
 
 L'interface prévue permettra de sélectionner une tâche, de choisir une méthode de génération, de saisir une demande en langage naturel et de consulter la sortie produite ainsi que les résultats de validation.
+
+### Vérifier T2 avec le modèle local
+
+Avec le serveur llama.cpp actif sur `127.0.0.1:8080` :
+
+```bash
+python -m src.check_dsl_live --suite smoke
+python -m src.check_dsl_live --suite full
+```
+
+Le même script utilise le moteur commun et les paramètres existants. Le mode `smoke` exécute 24 essais sur les six cas de développement ; le mode `full` exécute les 28 recherches et 2 clarifications avec les quatre méthodes, soit 120 essais. Chaque tentative est enregistrée dans un nouveau dossier sous `results/`. L’évaluation de référence intervient après la fin des générations. Voir [docs/DSL.md](docs/DSL.md).
 
 ### Ouvrir les notebooks d'analyse
 
@@ -332,12 +345,12 @@ Les vérificateurs indépendants doivent pouvoir être testés sans moteur LLM a
 | Validité syntaxique du catalogue JSON | Vérifiée |
 | Unicité des identifiants des produits | Vérifiée |
 | Tests fonctionnels JSON | À compléter |
-| Tests fonctionnels DSL | À compléter |
+| Tests fonctionnels DSL | 120 tests réussis, sans modèle LLM |
 | Tests fonctionnels Z3 | À compléter |
-| Tests des méthodes de génération | À compléter |
-| Tests d'intégration | À compléter |
+| Tests du moteur LLM et des méthodes | Réussis ; inclus dans les 164 tests de la suite |
+| Tests d’intégration | Raccordement T2 au moteur vérifié ; intégration des trois tâches à réaliser |
 
-Les résultats définitifs des tests seront documentés après leur implémentation et leur exécution effective.
+Les vérifications T2 et leurs commandes reproductibles sont détaillées dans [docs/DSL.md](docs/DSL.md). Les tests avec un client LLM simulé ne constituent pas des résultats expérimentaux de génération réelle.
 
 ## Résultats et évaluation
 
@@ -386,13 +399,24 @@ La validité syntaxique ne garantit pas qu'une réponse corresponde réellement 
 
 Pour la tâche JSON, la qualité sémantique sera évaluée en comparant les informations générées avec les informations attendues.
 
-Pour la tâche mini-DSL, les résultats obtenus après exécution de la requête seront comparés aux résultats attendus.
+Pour la tâche mini-DSL, l’évaluation après génération mesure la précision, le rappel, le F1, la correspondance exacte des produits et l’équivalence logique des conditions. Le score de synthèse `(F1 + équivalence) / 2` est un choix méthodologique du projet ; ses composantes restent disponibles séparément. Ces références ne participent pas aux décisions de retry.
 
 Pour la tâche de configuration, la sortie sera évaluée selon le respect des contraintes et des besoins exprimés par l'utilisateur, sans imposer une solution unique lorsqu'il existe plusieurs configurations valides.
 
 ### Résultats expérimentaux
 
-Les expériences de génération ne sont pas encore exécutées.
+T2 a été évalué avec Qwen2.5-1.5B-Instruct Q4_K_M local, température 0, graine 42 et limite de 512 tokens. Trois versions du prompt ont été comparées sur les mêmes six demandes ; le prompt final V3 a ensuite été évalué sur les 28 recherches et les deux clarifications. Les cinq séries sont conservées sans sélection des réussites. La [synthèse expérimentale T2](docs/T2_RESULTS.md) centralise les métriques, dénominateurs, coûts, erreurs et liens vers toutes les sorties réelles.
+
+| Méthode T2 — prompt final V3 | Syntaxe / opérationnel | Réussite sémantique stricte | Score moyen | Tokens totaux | Appels |
+|---|---:|---:|---:|---:|---:|
+| M1 — Baseline | 28/28 | 23/28 | 0,833 | 15 165 | 28 |
+| M2 — Structured Outputs | 21/28 | 19/28 | 0,690 | 15 937 | 28 |
+| M3 — GBNF | 28/28 | 23/28 | 0,833 | 15 165 | 28 |
+| M4 — Post-validation | 28/28 | 23/28 | 0,833 | 15 165 | 28 |
+
+Ces chiffres excluent les clarifications. Sur cette série, M1/M3/M4 produisent les mêmes requêtes et M4 n’a pas besoin de retry ; des confusions de champs, de bornes et de logique persistent. M2 peut encore produire une chaîne DSL invalide dans un JSON valide. Trois générations sur la demande USB-C hors langage atteignent la limite de tokens et restent conservées séparément. Les six cas de développement et les 22 complémentaires ne forment pas une évaluation totalement indépendante.
+
+La comparaison globale ci-dessous reste à mesurer.
 
 | Méthode | Validité | Qualité sémantique | Latence | Tokens |
 |---|---|---|---|---|
@@ -401,7 +425,7 @@ Les expériences de génération ne sont pas encore exécutées.
 | M3 — Grammar-guided decoding | À mesurer | À mesurer | À mesurer | À mesurer |
 | M4 — Post-validation | À mesurer | À mesurer | À mesurer | À mesurer |
 
-Les résultats détaillés seront enregistrés dans le dossier `results/` et analysés dans les notebooks du dossier `notebooks/`.
+Les résultats T2 sont disponibles dans `results/`. Les analyses des trois tâches et leurs visualisations restent à intégrer aux notebooks du groupe.
 
 ### Visualisations prévues
 
@@ -446,7 +470,7 @@ Si un service externe payant est utilisé, son coût financier sera également d
 
 Le projet dépend principalement du moteur LLM sélectionné et des bibliothèques Python nécessaires à la génération, à la validation et à l'évaluation.
 
-Les vérificateurs indépendants seront conçus pour fonctionner sans connexion à un modèle de langage actif.
+Le vérificateur T2 fonctionne sans modèle actif. Les vérificateurs des autres tâches restent à finaliser et intégrer dans cette branche.
 
 ### Plan B
 
@@ -583,11 +607,7 @@ La Pull Request finale sera soumise vers la branche `main` du dépôt pédagogiq
 
 ### Utilisation de l'intelligence artificielle
 
-Une assistance par intelligence artificielle a été utilisée pour la planification du projet, la conception de l'architecture, la préparation initiale du code et la rédaction de la documentation.
-
-Chaque membre reste responsable de la compréhension, de la relecture, de l'exécution des tests et de la validation des contributions réalisées avec cette assistance.
-
-Cette déclaration sera actualisée en fonction de l'utilisation effective de l'intelligence artificielle pendant le développement.
+Une assistance IA a été utilisée pour la planification, l’architecture, le développement et la correction du code, les données synthétiques, les tests et la documentation, notamment du mini-DSL. Chaque membre reste responsable de comprendre, relire et valider les contributions avant leur publication.
 
 ## Licence et références
 
@@ -598,7 +618,7 @@ Cette déclaration sera actualisée en fonction de l'utilisation effective de l'
 | Dépôt pédagogique du cours | MIT |
 | Code source de ConstrainAI | MIT proposée, à confirmer par le groupe |
 | Catalogue et données synthétiques | MIT proposée, à confirmer par le groupe |
-| Modèle LLM | À documenter après sélection définitive |
+| Modèle LLM utilisé pour T2 | Qwen2.5-1.5B-Instruct Q4_K_M ; licence des poids à référencer avant la remise finale, poids non distribués ici |
 | Bibliothèques et ressources externes | À vérifier et documenter avant la remise finale |
 
 ### Provenance des données
