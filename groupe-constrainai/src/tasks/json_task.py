@@ -1,16 +1,30 @@
+"""Task-specific prompt and schema helpers for product JSON generation."""
 
-"""Task 1 - Structured JSON generation."""
+import json
+from pathlib import Path
 
 from src.contracts import TestCase
 
 
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+SCHEMA_PATH = DATA_DIR / "product_schema.json"
+
+
+def get_schema() -> dict:
+    """Return the canonical product JSON Schema used by every method."""
+    with SCHEMA_PATH.open(encoding="utf-8") as schema_file:
+        return json.load(schema_file)
+
+
 def build_prompt(case: TestCase) -> str:
-    """Build the prompt for the JSON generation task."""
-
-    # TODO: Read the natural language request from the test case.
-    # TODO: Load the product schema from data/product_schema.json.
-    # TODO: Describe the expected JSON output format.
-    # TODO: Specify how missing or ambiguous information should be handled.
-    # TODO: Return the complete prompt without revealing the expected answer.
-
-    raise NotImplementedError("JSON prompt builder is not implemented yet.")
+    """Build a JSON-only instruction without exposing the reference answer."""
+    schema = json.dumps(get_schema(), ensure_ascii=False, indent=2)
+    return (
+        "Convert the user's product request into one JSON product object.\n"
+        "Return the object only: no Markdown, prose, or code fence. Follow the "
+        "JSON Schema below exactly, including all required keys. Use null for "
+        "unknown or inapplicable facts; do not infer missing values. "
+        "Use only the categories and connection values permitted by the schema.\n\n"
+        f"JSON Schema:\n{schema}\n\n"
+        f"User request:\n{case.prompt}"
+    )
