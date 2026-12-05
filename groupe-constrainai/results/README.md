@@ -1,5 +1,5 @@
 # Benchmark result exports
 
-Place real benchmark exports in this directory as `.csv`, `.json`, or `.jsonl` files. The analysis notebook accepts JSON records with the shared `BenchmarkResult` shape (`case_id`, `task`, `method`, nested `generation` and `validation`) or equivalent flat fields. Useful metric names include `syntax_valid`, `constraints_valid`, `semantic_score`, `latency_ms`, `prompt_tokens`, `completion_tokens`, `attempts`, and `error`.
+Store each real experiment in its own dated subdirectory. A completed run contains `manifest.json` (run ID, task, suite, times, configuration and source hashes), `prompts.jsonl`, `generations.jsonl` (one raw record per actual attempt) and `evaluations.json` (post-generation metrics). Never combine smoke and full-suite rows or overwrite an earlier run. The notebook reads each folder independently and selects no more than one run per task by default; pin exact run IDs in its `EXPERIMENT_IDS` setting for a reproducible comparison.
 
-Unavailable measurements should be encoded as JSON `null` or left blank in CSV. Do not write demonstration or simulated generations here as experimental results. There are currently no result files, so the benchmark has not produced measurements yet.
+Unavailable measurements should be JSON `null`. Do not write demonstration or simulated generations here as experimental results. The repository currently contains actual DSL experiments; JSON experiments are pending access to the configured local llama.cpp server and Q4_K_M model.
