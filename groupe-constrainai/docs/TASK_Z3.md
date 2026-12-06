@@ -204,7 +204,11 @@ JSON Schema and grammar-guided decoding enforce output structure but do not auto
 
 The same independent Z3 validator must be used for all four methods.
 
-For post-validation, provide meaningful validation feedback to the shared generation engine when a configuration violates the constraints.
+The validator returns detailed violations for analysis. Team integration decision:
+M4 sends only generic feedback to the model, identically across all three tasks.
+Detailed errors and feasibility witnesses are not injected into retries. This
+choice differs from constraint-specific repair and must be stated when reporting
+M4 results; the shared engine is unchanged.
 
 ## 10. Unit tests
 
@@ -277,7 +281,7 @@ Document the limitations of the simplified hardware compatibility model.
 
 ## 13. Git workflow
 
-Work on a dedicated branch named feature/z3-task.
+Work on the dedicated branch `feat/config-z3` (the initially suggested name was `feature/z3-task`).
 
 Make regular commits with descriptive messages.
 
@@ -316,3 +320,19 @@ Participate in code reviews and integration tests.
 ## 16. Implementation notes
 
 See [Z3.md](Z3.md) for the implementation, test results and limitations (working branch: feat/config-z3).
+
+
+## 17. Final experimental decision
+
+The active prompt is V1, restored byte-for-byte from commit `7e7b8d1` and checked
+against the Full V1 source fingerprint and actual recorded requests. V2 is a
+preserved negative Smoke experiment. V3 improves syntax and feasible selections
+but produces no justified refusals; it is retained as a development comparison,
+not the active mixed-task reference. No retries recovered a failed run in the
+recorded experiments. No Full V2 or V4 was run.
+
+See [T3_RESULTS.md](T3_RESULTS.md) for all measured outcomes and limitations,
+[Z3.md](Z3.md) for installation and isolated reproduction, and
+[prompts/t3_versions.json](prompts/t3_versions.json) for exact sources and archive
+fingerprints. These are development experiments after observing previous results,
+not an independent evaluation. No new LLM experiment is part of finalization.

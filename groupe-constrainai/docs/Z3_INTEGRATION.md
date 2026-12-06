@@ -27,6 +27,9 @@ result, details = analyze(output, case)  # détails pour l'analyse des échecs
 
 ## État
 
-- Tests T3 : 154 réussis ; suite complète : 318 réussis (sans modèle LLM).
-- Expériences réelles (24 puis 120 évaluations) : **à exécuter**.
-- Assistance IA : T3 développée avec l'aide de Claude (Anthropic).
+- Prompt actif final : **V1**, restauré exactement après décision sur les cinq séries. La recommandation M3 concerne l'analyse ; le runner continue de comparer les quatre méthodes.
+- Expériences terminées : Smoke/Full V1, Smoke V2, Smoke/Full V3. Aucun Full V2, aucune V4.
+- Résultats et limites : [T3_RESULTS.md](T3_RESULTS.md). Sources V1/V2/V3 et empreintes des 35 fichiers expérimentaux : [prompts/t3_versions.json](prompts/t3_versions.json).
+- Installation, validation et reproduction dans une copie isolée : [Z3.md](Z3.md).
+- Tests finaux : voir la section de finalisation de [T3_RESULTS.md](T3_RESULTS.md) ; tests sans LLM, aucune nouvelle génération pendant la finalisation.
+- Assistance IA : développement avec Claude (Anthropic), comparaison et finalisation avec Codex ; relecture humaine requise avant publication.
