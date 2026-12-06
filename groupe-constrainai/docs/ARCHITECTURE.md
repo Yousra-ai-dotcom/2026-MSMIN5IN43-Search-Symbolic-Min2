@@ -41,7 +41,7 @@ Use JSON Schema-based structured generation to enforce the expected output struc
 
 ### M3 - Grammar-guided decoding
 
-Use an explicit grammar to restrict the tokens that the model can generate. The planned implementation uses llama.cpp and GBNF grammars.
+Use an explicit grammar to restrict the tokens that the model can generate. The implementation uses llama.cpp and GBNF grammars.
 
 ### M4 - Post-validation
 
@@ -58,6 +58,23 @@ Generate an output, validate it independently and retry with validation feedback
 7. Record latency, token consumption, attempts and errors.
 8. Export the benchmark results.
 9. Analyze and visualize the results in a Jupyter notebook.
+
+### Offline analysis after integration
+
+The generation pipeline above is implemented by the three task-specific live
+runners. `python -m src.benchmark` **does not execute that pipeline**: it only
+loads immutable real archives through `src.analysis`, verifies fingerprints and
+measurement audits, recalculates historical aggregates and exports JSON/CSV.
+
+The explicit primary selection is JSON Full V3, DSL Full V3 and Z3 Full V1:
+360 archived evaluations, 344 main evaluations and 16 special-case evaluations.
+The history view keeps all 15 experiments / 936 evaluations separate. Task-specific
+semantic definitions are never combined into a pooled score. Unknown values stay
+unknown. Raw prompts, outputs, attempts and manifests remain accessible.
+
+The notebook uses this common loader and produces PNG/SVG figures. The future
+Streamlit interface can use the same API without a running model; `src/app.py`
+is still pending. See [BENCHMARK.md](BENCHMARK.md) for the API, scopes and checks.
 
 ## 5. Shared interfaces
 

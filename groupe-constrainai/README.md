@@ -153,7 +153,8 @@ groupe-constrainai/
 | `src/tasks/` | Définition des trois tâches et préparation des entrées |
 | `src/validators/` | Vérification indépendante des sorties générées |
 | `src/grammars/` | Définition des grammaires utilisées pour les expressions formelles |
-| `src/benchmark.py` | Exécution des expériences et collecte des métriques |
+| `src/benchmark.py` | Analyse hors ligne des archives, contrôles et exports JSON/CSV |
+| `src/analysis/` | Adaptateurs communs, agrégats par tâche, inventaire et figures |
 | `src/app.py` | Interface de démonstration prévue |
 | `data/` | Catalogue synthétique, schéma JSON et cas expérimentaux |
 | `tests/` | Tests unitaires et tests d'intégration |
@@ -197,7 +198,7 @@ Pour davantage de détails, consulter [docs/ARCHITECTURE.md](docs/ARCHITECTURE.m
 ```bash
 git clone https://github.com/Yousra-ai-dotcom/2026-MSMIN5IN43-Search-Symbolic-Min2.git
 cd 2026-MSMIN5IN43-Search-Symbolic-Min2
-git switch feat/llm-dsl
+git switch groupe-constrainai
 cd groupe-constrainai
 ```
 
@@ -258,7 +259,7 @@ Les poids du modèle seront conservés localement et exclus du dépôt Git.
 
 Toutes les commandes suivantes doivent être exécutées depuis le dossier `groupe-constrainai/`, avec l'environnement virtuel activé.
 
-La tâche T2 et son script d’expériences sont fonctionnels. Les commandes du benchmark global et de la démonstration ci-dessous sont des interfaces prévues : leur implémentation reste à réaliser.
+Les trois tâches et leurs runners sont fonctionnels. Le benchmark global et le notebook analysent les archives hors ligne. L’interface Streamlit reste à implémenter.
 
 ### Vérifier T1 JSON avec le modèle local
 
@@ -277,7 +278,7 @@ Le Smoke couvre six cas diversifiés (json-04, 07, 11, 18, 26, 29) avec les quat
 python -m src.benchmark
 ```
 
-Le benchmark exécutera les quatre méthodes de génération sur les trois tâches et enregistrera les résultats expérimentaux dans le dossier `results/`.
+Le benchmark est exclusivement hors ligne : il vérifie les trois Full explicitement retenus (T1 V3, T2 V3, T3 V1), soit 360 évaluations, 344 principales et 16 particulières. Il ne contacte jamais le LLM et ne modifie pas les archives. `--history` charge les quinze expériences (936 évaluations), séparément. `--output outputs/benchmark_final` exporte JSON/JSONL/CSV dans un nouveau dossier sans écrasement. Voir [BENCHMARK.md](docs/BENCHMARK.md).
 
 ### Lancer l'interface de démonstration
 
@@ -304,7 +305,7 @@ Le même script utilise le moteur commun et les paramètres existants. Le mode `
 python -m jupyter notebook
 ```
 
-Le notebook `notebooks/benchmark_analysis.ipynb` lit les exécutions archivées sous `results/`, sélectionne au plus une suite par tâche, affiche les identifiants choisis et préserve les métriques manquantes. Les Smoke et Full JSON V1 sont archivés ; les résultats T3 sont sur la branche commune. Le notebook global sera adapté après intégration selon [le plan dédié](docs/JSON_NOTEBOOK_PLAN.md).
+Le notebook `notebooks/benchmark_analysis.ipynb` utilise le chargeur commun `src.analysis`, contrôle les quinze archives et épingle T1 Full V3, T2 Full V3 et T3 Full V1. Il présente les scores séparément par tâche, les exclusions, coûts, retries et l’évolution des prompts ; il exporte quinze figures PNG/SVG dans `reports/figures/`. Aucune moyenne sémantique globale ni génération LLM. Voir [notebooks/README.md](notebooks/README.md) et [BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Tests
 
@@ -371,9 +372,9 @@ Les vérificateurs indépendants doivent pouvoir être testés sans moteur LLM a
 | Unicité des identifiants des produits | Vérifiée |
 | Tests fonctionnels JSON | 38 tests historiques ; corrections et tests supplémentaires décrits dans [JSON_CONTRIBUTION.md](docs/JSON_CONTRIBUTION.md) |
 | Tests fonctionnels DSL | 120 tests réussis, sans modèle LLM |
-| Tests fonctionnels Z3 | À compléter |
+| Tests fonctionnels Z3 | Réussis dans la suite fusionnée, sans LLM |
 | Tests du moteur LLM et des méthodes | Réussis dans la suite complète |
-| Tests d’intégration | 244 tests réussis sur cette branche, dont 80 tests T1 ; clients simulés, aucune génération live. La suite réunie avec T3 sera vérifiée après intégration. |
+| Suite complète après intégration du benchmark | 455 tests réussis en 30,90 s : 409 existants et 46 nouveaux, dont vérification hors ligne des 15 archives ; aucune génération live. |
 
 Les 202 tests historiques de la contribution initiale ont été rapportés sous Python 3.14.9. La préparation corrigée est vérifiée sur le Mac avec Python stable 3.10.13 ; les résultats récents sont dans [JSON_CONTRIBUTION.md](docs/JSON_CONTRIBUTION.md). Aucun test standard n'appelle le LLM.
 
@@ -445,19 +446,20 @@ Ces chiffres excluent les clarifications. Sur cette série, M1/M3/M4 produisent 
 
 La comparaison globale ci-dessous reste à mesurer.
 
-| Méthode | Validité | Qualité sémantique | Latence | Tokens |
-|---|---|---|---|---|
-| M1 — Baseline | À mesurer | À mesurer | À mesurer | À mesurer |
-| M2 — Structured Outputs | À mesurer | À mesurer | À mesurer | À mesurer |
-| M3 — Grammar-guided decoding | À mesurer | À mesurer | À mesurer | À mesurer |
-| M4 — Post-validation | À mesurer | À mesurer | À mesurer | À mesurer |
+La comparaison principale globale utilise les trois Full explicitement retenus :
 
-Les résultats T2 sont disponibles dans `results/`. Les expériences JSON restent à lancer avec le modèle local; aucune métrique JSON n'est inventée. Le notebook analyse les sous-dossiers existants et conserve les données absentes comme manquantes.
+| Tâche | Syntaxe M1 / M2 / M3 / M4 | Opérationnel M1 / M2 / M3 / M4 | Réussite stricte M1 / M2 / M3 / M4 |
+|---|---|---|---|
+| T1 JSON V3 (n=30) | 25 / 30 / 30 / 26 | 25 / 30 / 30 / 26 | 1 / 2 / 2 / 1 |
+| T2 DSL V3 (n=28) | 28 / 21 / 28 / 28 | 28 / 21 / 28 / 28 | 23 / 19 / 23 / 23 |
+| T3 Z3 V1 (n=28) | 17 / 28 / 28 / 13 | 6 / 8 / 8 / 6 | 6 / 8 / 8 / 6 |
 
-### Visualisations prévues
+Le sens des validités et scores diffère selon la tâche : aucune moyenne sémantique globale. T3 inclut les refus justifiés ; ses configurations valides sont 0, 1, 2, 0 sur 18 faisables. Les 16 lignes particulières restent visibles séparément. Les quinze expériences totalisent 936 évaluations de développement, pas des observations indépendantes. [BENCHMARK.md](docs/BENCHMARK.md) décrit les contrôles et les rapports T1/T2/T3 restent les sources scientifiques détaillées.
+
+### Visualisations disponibles
 
 - Comparaison des taux de validité par méthode et par tâche.
-- Comparaison des scores de qualité sémantique.
+- Scores de qualité sémantique séparés par tâche, sans moyenne globale.
 - Comparaison des latences moyennes.
 - Comparaison de la consommation de tokens.
 - Analyse du nombre de tentatives nécessaires.
@@ -466,7 +468,7 @@ Les résultats T2 sont disponibles dans `results/`. Les expériences JSON resten
 
 ### Interprétation
 
-L'analyse finale étudiera si les méthodes de décodage contraint améliorent effectivement la validité des sorties, si elles préservent la qualité sémantique et quel coût supplémentaire elles peuvent introduire.
+Le notebook exécuté montre que la validité de forme ne garantit pas la fidélité : hallucinations T1, pertes de filtres T2 et violations métier/refus T3 persistent. Les coûts des retries et les résultats négatifs sont conservés ; les choix finaux restent des décisions de développement.
 
 L'ensemble des résultats sera pris en compte, y compris les sorties invalides, les erreurs et les expériences infructueuses.
 

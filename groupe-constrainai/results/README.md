@@ -1,5 +1,42 @@
-# Benchmark result exports
+# Archives expérimentales réelles
 
-Store each real experiment in its own dated subdirectory. A completed run contains `manifest.json` (run ID, task, suite, times, configuration and source hashes), `prompts.jsonl`, `generations.jsonl` (one raw record per actual attempt) and `evaluations.json` (post-generation metrics). Never combine smoke and full-suite rows or overwrite an earlier run. The notebook reads each folder independently and selects no more than one run per task by default; pin exact run IDs in its `EXPERIMENT_IDS` setting for a reproducible comparison.
+Ce répertoire conserve quinze expériences et 936 évaluations : cinq expériences
+et 312 évaluations pour chacune des trois tâches. Les Smoke et Full ainsi que
+les versions alternatives sont des itérations de développement, pas des
+observations indépendantes. Ne supprimer, nettoyer ou écraser aucun fichier.
 
-Unavailable measurements should be JSON `null`. Do not write demonstration or simulated generations here as experimental results. The repository currently contains actual DSL experiments; JSON experiments are pending access to the configured local llama.cpp server and Q4_K_M model.
+La comparaison principale est explicitement épinglée :
+
+| Tâche | Série | Version |
+|---|---|---|
+| JSON | json_full_20261206T133044Z | V3 |
+| DSL | t2_full_20261204T171906Z | V3 |
+| Configuration Z3 | t3_full_20261205T235341Z | V1 |
+
+Elle contient 360 évaluations, 344 principales et 16 cas particuliers. Le Full
+T3 V3 plus récent ne remplace jamais automatiquement le Full V1 retenu.
+
+Les formats historiques sont conservés :
+
+- T1 : manifest, sources exactes, prompts, générations par tentative, résultats
+  opérationnels, runs évalués, evaluations.json et summary.json.
+- T2 : manifest, generations.jsonl avec tentatives, evaluations.json ; les séries
+  ultérieures ont aussi template et copie du runner. Le premier Smoke V1 n'avait
+  pas ces deux copies séparées, mais conserve les prompts par tentative.
+- T3 : manifest, template, runner, generations.jsonl, runs.jsonl, summary.json.
+  Il n'existe pas d'evaluations.json pour ces archives ; le chargeur le sait.
+
+Les valeurs inconnues restent null. Les sorties simulées des tests ne sont pas
+des mesures expérimentales et ne doivent pas être ajoutées ici.
+
+Le chargeur commun `src.analysis` vérifie les empreintes figées, les lignes,
+tentatives, audits et agrégats. Les exports d'analyse doivent aller dans un
+nouveau dossier hors results/, par exemple outputs/ (ignoré par Git).
+
+```sh
+python -m src.benchmark
+python -m src.benchmark --history --output outputs/benchmark_history
+```
+
+Voir [BENCHMARK.md](../docs/BENCHMARK.md) et le notebook pour les exclusions,
+définitions, graphiques et recommandations. Aucun serveur LLM n'est requis.

@@ -1,5 +1,37 @@
-## Benchmark analysis
+# Analyse ConstrainAI hors ligne
 
-Open `benchmark_analysis.ipynb` from this directory after installing `requirements.txt`, or launch Jupyter from `groupe-constrainai/`. The notebook discovers experiment subdirectories in `results/` containing `manifest.json` and `evaluations.json`. It selects at most one run per task, preferring a complete `full` suite, and displays the selected run IDs. Set `EXPERIMENT_IDS` in the setup cell to pin exact runs and avoid mixing experiment versions.
+`benchmark_analysis.ipynb` est le notebook de soutenance commun aux trois tâches.
+Il charge les quinze expériences réelles via `src.analysis`, contrôle les 936
+évaluations et épingle la comparaison principale :
 
-The repository currently has real DSL results but no JSON or Z3 benchmark results. Missing task/method measurements remain missing; the notebook does not fabricate example values.
+- T1 JSON Full V3 : `json_full_20261206T133044Z` ;
+- T2 DSL Full V3 : `t2_full_20261204T171906Z` ;
+- T3 Z3 Full V1 : `t3_full_20261205T235341Z`.
+
+La vue finale contient 360 évaluations, 344 principales et 16 particulières.
+Les exclusions et scores sémantiques restent propres à chaque tâche. Aucune
+sélection de la dernière archive, aucune moyenne sémantique globale, aucun appel
+LLM et aucune réécriture des archives.
+
+Depuis le dossier groupe, installer `requirements.txt`, ouvrir Jupyter et exécuter
+toutes les cellules. Le notebook localise le projet depuis la racine, le dossier
+groupe ou notebooks/. Il exporte 15 figures PNG/SVG dans `reports/figures/`,
+réutilisables dans les slides. Un noyau Python avec les dépendances est nécessaire.
+
+```sh
+python -m jupyter nbconvert --to notebook --execute \
+  --ExecutePreprocessor.timeout=180 --inplace notebooks/benchmark_analysis.ipynb
+```
+
+Les tableaux JSON/CSV et preuves par tentative sont exportables indépendamment :
+
+```sh
+python -m src.benchmark --output outputs/benchmark_final
+python -m src.benchmark --history --output outputs/benchmark_history
+```
+
+Choisir un nouveau dossier pour chaque export : aucun écrasement. La lecture
+simple `python -m src.benchmark` ne crée pas de fichier.
+
+Voir [BENCHMARK.md](../docs/BENCHMARK.md) pour l'API commune, les métriques,
+contrôles et limites, et les rapports T1/T2/T3 pour l'historique scientifique.

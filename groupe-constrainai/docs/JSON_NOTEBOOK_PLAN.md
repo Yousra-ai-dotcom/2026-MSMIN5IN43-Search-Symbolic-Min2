@@ -1,7 +1,8 @@
 # Plan de correction du notebook global après intégration de T1
 
-Statut : plan uniquement. `notebooks/benchmark_analysis.ipynb` reste inchangé.
-Aucun résultat T1 réel n'existe à ce stade. Ne pas modifier les archives T2/T3.
+Statut : implémenté lors de l'intégration globale. Voir [BENCHMARK.md](BENCHMARK.md) et
+le notebook exécuté pour l'état livré. Le plan ci-dessous conserve les décisions
+méthodologiques ; les quinze archives sont inchangées.
 
 ## 1. Sélection explicite des expériences
 
@@ -9,7 +10,7 @@ Aucun résultat T1 réel n'existe à ce stade. Ne pas modifier les archives T2/T
 
 | Tâche | Série retenue | Politique |
 |---|---|---|
-| T1 JSON | À choisir après son Full réel | Le prompt initial porte le nom `json-v3`, sans trois expériences réelles implicites. |
+| T1 JSON | `json_full_20261206T133044Z` | V3 finale retenue (`json-extract-v3`), pas le nom technique initial json-v3. |
 | T2 DSL | `t2_full_20261204T171906Z` | V3 finale retenue. |
 | T3 configuration | `t3_full_20261205T235341Z` | V1 finale retenue, pas le Full V3 plus récent. |
 
@@ -89,12 +90,12 @@ Vérifier notamment :
 - Aucune perte de métrique sémantique par collision avec un semantic_score=None opérationnel.
 - Agrégats recalculés identiques aux exports retenus ; mêmes unités/dénominateurs.
 
-Après fusion de T1 : exécuter le notebook de bout en bout avec les trois séries
+Validation d’intégration : exécuter le notebook de bout en bout avec les trois séries
 explicitement choisies, inspecter tableaux et figures et vérifier les valeurs
 contre les rapports. Les tests/unités simulées ne sont pas des mesures LLM.
 
 
 Mettre également à jour `notebooks/README.md` et `results/README.md` lors de cette
 phase globale pour décrire les formats réels des trois tâches, sans réécrire leurs
-archives. Ces documents globaux et le notebook restent inchangés dans la présente
-correction T1.
+archives. Ces documents globaux et le notebook sont désormais actualisés dans la phase
+d’intégration, après fusion des trois tâches.
