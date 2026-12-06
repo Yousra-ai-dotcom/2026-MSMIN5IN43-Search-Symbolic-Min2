@@ -48,6 +48,18 @@ Pour la tâche mini-DSL, Structured Outputs utilise une structure JSON contenant
 
 La [documentation du mini-DSL](docs/DSL.md) décrit le langage, les interfaces, l’algorithme d’équivalence, les métriques et les limites. Les 30 cas synthétiques comprennent 28 recherches évaluables et 2 demandes nécessitant une clarification, analysées séparément.
 
+### État final de T3 — configuration avec Z3
+
+Le prompt V1 est la référence retenue après comparaison de cinq expériences :
+Smoke/Full V1, Smoke V2 négatif, Smoke/Full V3. V3 produit davantage de
+configurations faisables mais aucun refus justifié. Les résultats, le choix final
+et les limites sont détaillés dans [T3_RESULTS.md](docs/T3_RESULTS.md).
+L'installation, les tests hors ligne et la reproduction isolée des trois prompts
+sont décrits dans [Z3.md](docs/Z3.md) ; les consignes d'intégration sont dans
+[Z3_INTEGRATION.md](docs/Z3_INTEGRATION.md). Le vérificateur T3 est implémenté et
+les expériences sont terminées. La comparaison est une phase de développement,
+pas une évaluation indépendante. La finalisation T3 a été assistée par Codex.
+
 ## Architecture
 
 L'architecture repose sur une séparation entre le moteur de génération, les méthodes de décodage, les tâches, les vérificateurs indépendants et le pipeline d'évaluation.
@@ -470,7 +482,7 @@ Si un service externe payant est utilisé, son coût financier sera également d
 
 Le projet dépend principalement du moteur LLM sélectionné et des bibliothèques Python nécessaires à la génération, à la validation et à l'évaluation.
 
-Le vérificateur T2 fonctionne sans modèle actif. Les vérificateurs des autres tâches restent à finaliser et intégrer dans cette branche.
+Le vérificateur T2 fonctionne sans modèle actif. Le vérificateur T3 fonctionne également hors ligne ; son état final et ses limites sont documentés dans [Z3.md](docs/Z3.md).
 
 ### Plan B
 
