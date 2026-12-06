@@ -9,7 +9,7 @@ from src.contracts import TestCase
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 SCHEMA_PATH = DATA_DIR / "product_schema.json"
 GRAMMAR_PATH = Path(__file__).resolve().parents[1] / "grammars" / "json_product.gbnf"
-PROMPT_VERSION = "json-v3"
+PROMPT_VERSION = "json-extract-v3"
 
 
 def get_schema() -> dict:
@@ -24,15 +24,18 @@ def load_grammar() -> str:
 
 
 def build_prompt(case: TestCase) -> str:
-    """Build a JSON-only instruction without exposing the reference answer."""
-    schema = json.dumps(get_schema(), ensure_ascii=False, indent=2)
+    """V3 development prompt after V1/V2; no private annotations are used."""
+    schema = json.dumps(get_schema(), ensure_ascii=False, separators=(",", ":"))
     return (
-        "Convert the user's product request into one JSON product object.\n"
-        "Return the object only: no Markdown, prose, or code fence. Follow the "
-        "JSON Schema below exactly, including all required keys. Use null for "
-        "unknown or inapplicable facts; do not infer missing values. "
-        "For storage conversion use the project's catalog convention: 1 TB = 1024 GB. "
-        "Use only the categories and connection values permitted by the schema.\n\n"
+        "Extract the stated facts, not a new product description. Preserve every supplied value.\n"
+        "category is the stated product type, normalized to the schema vocabulary; do not omit a stated type.\n"
+        "id and name require an explicit identifier or product/model name, not a descriptive title.\n"
+        "For absent, unknown or inapplicable facts use JSON null, not a quoted word or placeholder.\n"
+        "Never guess identifiers, names, stock or specifications; use no defaults.\n"
+        "ports lists stated ports; connection is a stated peripheral connector. Neither implies the other.\n"
+        "Keep stated numbers, including zero. Storage: 1 TB = 1024 GB; multiply TB by 1024. No units in numbers.\n\n"
         f"JSON Schema:\n{schema}\n\n"
-        f"User request:\n{case.prompt}"
+        f"User request:\n{case.prompt}\n\n"
+        "Return exactly one raw JSON object with all ten keys. First character: { . Last character: } .\n"
+        "No Markdown, code fences, backticks, prefix or explanation."
     )

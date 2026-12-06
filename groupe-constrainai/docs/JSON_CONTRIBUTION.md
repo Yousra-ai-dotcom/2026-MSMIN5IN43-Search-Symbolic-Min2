@@ -1,65 +1,255 @@
-# Contribution JSON et analyse expérimentale
+# T1 JSON — préparation et premier Smoke réel
 
-## Schéma et données
+## Dernier état expérimental
 
-`data/product_schema.json` est l'unique source du schéma officiel. Il décrit les dix champs du catalogue partagé : `id`, `name`, `category`, `price`, `ram_gb`, `storage_gb`, `ports`, `screen_inches`, `connection` et `stock`. Les catégories, ports et connexions sont limités aux valeurs du catalogue; les propriétés supplémentaires sont rejetées. Les dix propriétés sont requises pour produire une représentation stable, et les informations absentes ou inapplicables sont indiquées par `null`.
+V1 (`json-v3`, Smoke/Full), V2 (`json-extract-v2`, Smoke) et V3 (`json-extract-v3`, Smoke/Full) sont archivées exactement, sources, templates et empreintes compris. V3 reste le prompt final retenu après le Full : forte réduction des hallucinations, mais régression syntaxique M1/M4. Full V3 : 25/30, 30/30, 30/30, 26/30 conformes ; 1, 2, 2, 1 réponses entières. M4 récupère un format, aucune réponse entière par retry. Aucun Full V2, aucune V4.
 
-Le schéma fixe notamment `price` entre 0 et 100000, `ram_gb` entre 1 et 1024, `storage_gb` entre 1 et 100000, `screen_inches` entre 1 et 100, et `stock` à un entier positif ou nul. Les bornes générales sont plus larges que les valeurs observées dans le petit catalogue synthétique; elles ne signifient pas que chaque combinaison par catégorie est réaliste. La vérification JSON Schema n'impose pas de règles croisées telles que « un écran n'a pas de RAM ».
+Résultats complets, cinq expériences et limites : [T1_RESULTS.md](T1_RESULTS.md). Métadonnées exactes : [prompts/json_versions.json](prompts/json_versions.json). V2/V3 sont des expériences de développement après observation des versions précédentes, pas des évaluations indépendantes. Les 24 cas hors Smoke ne sont pas un jeu indépendant. Aucun résultat négatif n'est exclu. Publication Git en attente de validation.
 
-Convention de stockage pour les cas et les prompts : **1 TB = 1024 GB**, afin de rester cohérent avec les valeurs 1024 GB des produits synthétiques du catalogue. Les cas `json-05`, `json-27` et `json-28` demandent maintenant des valeurs exactes, compatibles avec la comparaison aux références complètes. Chaque cas comporte les dix clés, et chaque référence est vérifiée contre le schéma par les tests.
+## État et périmètre figé
 
-## Prompt, grammaire et méthodes
+Branche `feat/json`, base `f470810`. Le prompt initial V1 portait le nom de code
+`json-v3`, sans trois expériences LLM implicites. Le constructeur actif est V3
+(`json-extract-v3`) ; les 30 cas/références, le schéma et la grammaire sont inchangés. Aucun changement
+au moteur partagé, à T2/T3, au notebook ou aux archives expérimentales.
 
-`src/tasks/json_task.py` expose `build_prompt(case)`, `get_schema()` et `load_grammar()`. Le prompt versionné `json-v3` ne lit pas `case.expected`; la grammaire M3 est chargée depuis `src/grammars/json_product.gbnf`.
+À l’issue de la préparation, aucune expérience JSON réelle n’avait été exécutée. Le
+premier Smoke réalisé depuis est présenté ci-dessus. Les vérifications natives
+et les clients simulés ne fournissent aucune mesure de qualité du LLM. Un Smoke
+et un Full demandent une validation distincte. Pas de nettoyage des sorties.
 
-La grammaire impose un objet JSON avec les dix propriétés, leur ordre, les types lexicaux, les catégories et connexions autorisées, et l'une des combinaisons uniques de ports. Elle ne peut pas garantir les bornes numériques du schéma ni la cohérence conditionnelle des champs avec la catégorie. Le validateur opérationnel doit donc rester actif après chaque génération, y compris M3.
+## Schéma, extraction et validation
 
-La tâche utilise le moteur partagé `GenerationEngine` : M1 passe le prompt, M2 reçoit `get_schema()`, M3 reçoit `load_grammar()`, et M4 utilise `validate()`. Le runner enlève `expected` et le contexte des objets de cas transmis au moteur; l'évaluation de référence ne commence qu'après la dernière génération. Les retries ne reçoivent ainsi aucune erreur calculée à partir des réponses attendues.
+`data/product_schema.json` est le schéma canonique des dix champs. Les valeurs
+absentes/inapplicables sont null ; la convention publique est 1 TB = 1024 GB.
+T1 extrait la phrase : elle ne complète pas avec les données du catalogue, même
+lorsqu'un ID connu apparaît. Les catégories/connexions restent limitées au
+vocabulaire du projet. Les bornes de schéma ne modélisent pas toute la réalité
+matérielle et aucune cohérence croisée par catégorie n'est revendiquée.
 
-La compatibilité réelle du schéma avec Structured Outputs de la version de llama.cpp installée n'a pas été vérifiée : le serveur local n'était pas joignable pendant les tests. Les fonctionnalités à vérifier avec le backend comprennent les propriétés nullable, les bornes numériques et `uniqueItems`. Aucun support n'est affirmé sans ce test.
+`validate()` ne lit jamais la référence et garde semantic_score=None. Elle
+contrôle JSON strict, doublons, nombres non finis, schéma et profondeur
+excessive. M4 utilise uniquement ce callback et le feedback générique existant.
+Une réponse conforme au schéma mais sémantiquement fausse peut donc arrêter M4.
 
-## Validation et évaluation
+`evaluate()` intervient après toutes les générations. Les sorties invalides avec
+référence correcte reçoivent zéro **dans le résultat retourné et les agrégats**.
+Les références incorrectes sont des erreurs d'évaluation, pas des erreurs modèle.
+Une génération signalée en erreur est toujours non réussie et non notée, même si
+son texte ressemble à une réponse exacte. Le brut reste conservé.
 
-`src/validators/json_validator.py` sépare deux étapes :
+## Métriques sémantiques
 
-- `validate(output, case)` est opérationnel et ne consulte jamais `case.expected`. Il contrôle le JSON strict (sortie vide, syntaxe, clés dupliquées, constantes non standard), les nombres non finis ou débordés, puis la conformité au schéma. Son `semantic_score` demeure `None`, ce qui le rend utilisable comme callback des retries M4.
-- `evaluate(output, case)` s'exécute après les générations et retourne `(ValidationResult, metrics)`. Elle exige une référence complète à dix champs. Elle compare les valeurs numériques par valeur (`799` et `799.0` sont équivalents, `true` ne l'est pas), ignore l'ordre des ports et pénalise toute valeur ajoutée lorsque la référence est `null`. Le score correspond à la proportion de champs correspondants; `exact_match` indique si les dix champs correspondent.
+- Score historique inchangé : nombre de champs correspondants / 10. Les nombres
+  sont comparés par valeur, sans confondre booléens et nombres ; l'ordre des ports
+  n'importe pas. Une valeur inventée à la place de null reste pénalisée.
+- `fully_correct` et son taux sont systématiques : dix champs corrects, conformité
+  opérationnelle et absence d'erreur backend. Dénominateur : toutes les demandes
+  de la suite, pas uniquement les sorties exécutables.
+- Complément `explicit_field_score` : proportion des champs **non-null dans la
+  référence** dont la valeur est correcte. Moyenne macro par cas, avec
+  `explicit_scored_runs`. Indéfini (null) si aucun champ n'est renseigné, comme
+  json-26 ; une sortie invalide reçoit zéro lorsque le score est défini.
 
-Aucune sortie n'est corrigée ou nettoyée avant validation. Les détails de référence restent dans les métriques post-génération et ne sont pas ajoutés aux erreurs opérationnelles.
+Le complément ne remplace pas le score historique : il ne pénalise pas, à lui
+seul, les inventions dans les champs inconnus. Le score à dix champs peut être
+élevé grâce aux nulls : un objet tout-null obtiendrait théoriquement 68,33 % en
+moyenne et seulement 1/30 exact. Ce calcul n'est pas une génération mesurée.
 
-## Tests et commandes
+## Protocole et Smoke fixé avant toute génération
 
-Depuis `groupe-constrainai/` :
+Modèle : Qwen2.5-1.5B-Instruct Q4_K_M, alias `qwen2.5-1.5b-instruct`, serveur local
+port 8080. Température 0, seed 42, 512 tokens, timeout HTTP 120 s, trois tentatives
+maximum pour M4. Le runner refuse les autres valeurs, y compris MAX_RETRIES
+non vide différent de 3. Aucun warm-up ; appels séquentiels, ordre des méthodes
+décalé à chaque cas. Le moteur reste inchangé.
+
+| Cas Smoke | Rôle |
+|---|---|
+| json-04 | Laptop, conversion 1 TB et ports multiples |
+| json-07 | Monitor, écran et connexion |
+| json-11 | Keyboard |
+| json-18 | Mouse, informations absentes |
+| json-26 | Catégorie et toutes les valeurs inconnues |
+| json-29 | Laptop, prix zéro et trois ports |
+
+Ces six cas sont choisis avant la première génération réelle. Le Full comprend
+les 30 cas d'origine ; aucune référence n'est modifiée. Si des changements sont
+ensuite décidés après le Smoke, les séries seront conservées et qualifiées de
+développement, pas d'évaluation indépendante.
+
+## Mesures, audit et traçabilité
+
+Le runner réutilise `RecordingClient`, `audit_run`, `total_if_known` et le
+preflight de T2, sans modifier leurs fichiers. Il confirme également le nom de
+quantification Q4_K_M. Le preflight identifie le modèle annoncé, sans prouver
+l'identité cryptographique des poids. Température et seed des requêtes
+surchargent les valeurs serveur par défaut.
+
+`engine_wall_ms` entoure seulement engine.run ; les écritures et l'évaluation
+sémantique sont exclues. La latence renvoyée par le moteur est enregistrée
+séparément ; M4 comprend sa boucle et ses validations. Les audits vérifient
+appels, tokens cumulés et cohérence des durées. Un audit en échec interrompt la
+série en conservant les enregistrements bruts.
+
+`retried_runs`, `recovered_by_retry`, `failed_after_retry` décrivent une
+récupération **opérationnelle**, pas nécessairement sémantique. Appels réels,
+tokens entrée/sortie/total et taux entièrement correct sont exportés. Une mesure
+inconnue reste null, jamais zéro.
+
+Chaque série crée un nouveau `results/json_{smoke|full}_<UTC>/`, sans écrasement :
+
+- manifest : statut running/completed/interrupted, suite et cas, paramètres,
+  versions Python/plateforme/paquets, propriétés serveur et empreintes ;
+- sources/ : copies exactes des sources utilisées, contrats et dépendances inclus ;
+- prompt_template.txt et prompts.jsonl : template et prompts initiaux exacts ;
+- generations.jsonl : une ligne par tentative avec prompt exact, brut et usage ;
+- operational_runs.jsonl : validation pendant génération, tentatives et audits ;
+- runs.jsonl, evaluations.json, summary.json : résultats post-génération.
+
+Les références sont retirées des cas moteur et du contexte. Elles ne servent
+jamais au feedback M4 ; la référence présente dans le snapshot du dataset sert
+uniquement à la reproduction et à l'évaluation, pas à une requête au modèle.
+Les tentatives achevées sont écrites hors du chronométrage après chaque passage
+moteur ; celles d'un M4 interrompu sont aussi sauvées lorsque l'exception est
+interceptée. Un arrêt brutal du processus ne garantit pas la sauvegarde du dernier
+passage ; le statut et les nombres doivent être vérifiés avant toute analyse.
+
+## Compatibilité réelle sans génération
+
+Le contrôle contre les bibliothèques llama.cpp installées accepte les 30
+références dans M2 et M3. Certaines bornes et l'unicité des ports ne sont pas
+entièrement imposées par la conversion M2 ; M3 ne garantit pas les bornes.
+Le validateur Python reste obligatoire. Voir [JSON_COMPATIBILITY.md](JSON_COMPATIBILITY.md)
+pour les 86 reconnaissances, le rapport et les commandes natives.
+Le parcours HTTP avec génération a depuis été vérifié sur les six cas du Smoke V1 ; cela ne prouve pas la prise en charge de tous les mots-clés du schéma.
+
+## Installation et tests
+
+Depuis `groupe-constrainai`, avec Python stable compatible (Mac actuel : 3.10.13) :
 
 ```bash
-python -m pytest tests/test_json.py -v
-python -m src.run_json_live --suite smoke
-python -m src.run_json_live --suite full
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest tests -q
 ```
 
-Les tests unitaires sont sans LLM. Ils couvrent la syntaxe, les bornes, les valeurs nulles, les références complètes, l'évaluation numérique, l'ordre des ports, les inventions, les retries sans référence, le passage par l'engine partagé et les ressources GBNF.
+Les tests déterministes incluent les échecs de scoring, références invalides,
+ports, chaînes longues/profondeur, protocole, backend en erreur, audits, retries,
+non-écrasement, interruptions, snapshots et séparation temporelle génération /
+évaluation de 120 appels simulés. Aucun test standard n'appelle le serveur.
+La suite mesurée avant cette correction comptait 202 tests ; le résultat final
+de cette préparation est consigné dans la section de vérification ci-dessous.
 
-Le runner utilise `LLMClient` et `GenerationEngine`, sans client LLM supplémentaire. Il refuse de démarrer si le serveur local n'annonce pas Qwen2.5-1.5B-Instruct en Q4_K_M sur le port attendu. Il enregistre dans un dossier `results/json_{smoke|full}_<UTC>/` les sorties brutes par tentative, les prompts réellement envoyés, les paramètres, les empreintes des fichiers et un rapport d'évaluation. Les prompts et sorties brutes ne contiennent pas les références; seules les métriques calculées après génération figurent dans le rapport.
+## Commandes préparées — ne pas exécuter sans validation
 
-## Résultats observés et blocages
+Démarrer séparément le serveur historique avec le modèle déjà disponible, puis
+utiliser le même environnement pour les deux suites. `.env.example` énumère les
+variables ; ne pas publier le fichier .env ou les poids.
 
-Le dépôt contient des expériences réelles DSL dans des sous-dossiers de `results/`; le notebook choisit au plus une exécution par tâche, privilégie une suite complète, affiche les identifiants sélectionnés et écarte les doublons `run_id/case_id/method`. `EXPERIMENT_IDS` permet d'épingler explicitement les versions comparées.
+```bash
+export LLM_BASE_URL=http://127.0.0.1:8080/v1
+export LLM_MODEL=qwen2.5-1.5b-instruct
+export LLM_TEMPERATURE=0
+export LLM_SEED=42
+export LLM_MAX_TOKENS=512
+export LLM_TIMEOUT=120
+export MAX_RETRIES=3
+.venv/bin/python -m src.run_json_live --suite smoke
+```
 
-Aucune expérience JSON n'a été exécutée dans cet environnement : `127.0.0.1:8080` ne répond pas, et aucun binaire llama.cpp ni poids GGUF n'est disponible dans le dépôt. Le smoke test et le benchmark complet de 120 évaluations attendent que le serveur local demandé soit démarré. Aucun résultat JSON n'a été inventé. La grammaire GBNF est présente et testée indirectement par les tests de ressource et d'intégration mockée, mais sa compilation par llama.cpp reste à vérifier sur le backend réel.
+Après examen et validation du Smoke seulement :
 
-## Présentation orale
+```bash
+.venv/bin/python -m src.run_json_live --suite full
+```
 
-« La génération et l'évaluation sont séparées pour éviter que M4 voie les réponses attendues. Le validateur opérationnel ne regarde que la syntaxe et le schéma; l'évaluateur compare ensuite les dix champs de référence. J'ai ajouté un schéma réutilisé par M2, une grammaire JSON pour M3, et un runner qui passe par le moteur commun pour les quatre méthodes. Les cas utilisent une référence complète avec `null` pour distinguer l'absence d'information d'une valeur inventée. Les expériences JSON restent à lancer lorsque llama.cpp et le modèle Q4_K_M seront disponibles. »
+Le Full n'est pas déclenché automatiquement. Aucune commande ci-dessus n'a été
+utilisée pour une expérience réelle pendant cette préparation.
 
-Questions possibles :
+## Notebook et intégration future
 
-- **Un JSON syntaxiquement valide est-il forcément correct ?** Non : il peut être non conforme au schéma ou ne pas correspondre à la requête. Ces vérifications sont distinctes.
-- **M4 utilise-t-il la référence pour ses retries ?** Non. Le runner transmet au moteur un `TestCase` dont `expected` est `None`; l'évaluateur n'est appelé qu'après toutes les générations.
-- **Que garantit la grammaire M3 ?** Elle impose la forme, les propriétés, les valeurs enum et les ports uniques; le validateur vérifie les bornes et la cohérence de valeur après génération.
-- **Comment traitez-vous `799` et `799.0` ?** Comme des valeurs numériques équivalentes, mais un booléen ne peut jamais correspondre à un nombre.
-- **Que signifie `null` dans une référence ?** Le cas ne fournit pas cette information; toute valeur générée à sa place est comptée comme une invention.
-- **Les quatre méthodes sont-elles déjà mesurées pour JSON ?** Non. Le moteur est prêt à être appelé par le runner, mais le serveur et le modèle ne sont pas accessibles dans l'environnement de ce développement.
+Le notebook global n'est pas modifié dans cette phase. Le plan détaillé est dans
+[JSON_NOTEBOOK_PLAN.md](JSON_NOTEBOOK_PLAN.md) : adaptateurs des trois formats,
+T2 V3 et T3 V1 explicitement retenus, exclusions et métriques distinctes, tests de
+non-régression. Il sera appliqué après intégration de T1 avec la branche commune.
+Les 244 tests de cette branche ne comprennent pas la finalisation T3 ; ils ne
+remplacent pas une future exécution de la suite réunie.
 
-## Assistance par IA
+## Assistance IA
 
-Une assistance par intelligence artificielle a été utilisée pour l'implémentation, la préparation des cas et des tests, le runner et la documentation. L'auteur reste responsable de relire le code, de comprendre les choix et de vérifier les résultats exécutés, conformément à `AGENTS.md`.
+Développement initial assisté par IA ; corrections, contrôles et plan préparés
+avec Codex. L'auteur et le groupe restent responsables de relire et valider avant
+expérimentation ou publication. Aucun commit, push, merge ni changement de branche.
+
+
+## Vérification finale de cette préparation
+
+Commande réellement exécutée : `.venv/bin/python -m pytest tests -q` :
+**244 passed in 4.65s**, dont 53 tests du validateur T1 et 27 tests du runner
+simulé, plus les 164 tests existants de cette branche. Le dernier passage inclut
+les garde-fous sur erreurs backend, reprises, références invalides et conservation
+de la politique de schéma pour les chaînes longues. La validation opérationnelle
+M4 reste syntaxe + schéma, sans score sémantique ou nouvelle borne métier.
+
+Les 54 fichiers protégés ont les mêmes empreintes avant/après, notamment le
+prompt initial, les données, le schéma, la grammaire, le moteur, T2/T3, le notebook
+et les archives disponibles sur cette branche. Aucune nouvelle expérience dans
+results/. `git diff --check` réussit. Le notebook global n'a pas été modifié.
+
+Empreinte du fichier initial `src/tasks/json_task.py` :
+`cc2498bd944fb5d24235872701f1fade5170ef83a47720b73607bd124de68632`.
+Empreinte de `data/json_cases.json` :
+`13549f3e959e4c32a40ef7b87c93343b464120e9e80ab025a3452d2b8860e4aa`.
+
+Le précontrôle réel, par GET uniquement, confirme le serveur et le modèle
+historiques. **L'environnement local contenait MAX_RETRIES=2** : le nouveau
+contrôle l'a correctement refusé. Un précontrôle avec `MAX_RETRIES=3` explicitement
+fourni a réussi. Le .env n'a pas été édité ; le bloc de commandes Smoke ci-dessus
+fixe la bonne valeur. Aucun Smoke/Full réel n'a été exécuté, aucun modèle chargé
+par les outils natifs et aucune commande de publication Git utilisée.
+
+
+## Fichiers de cette préparation
+
+Modifiés :
+
+- README.md (passages T1 uniquement)
+- docs/JSON_CONTRIBUTION.md
+- docs/TASK_JSON.md
+- src/run_json_live.py
+- src/validators/json_validator.py
+- tests/test_json.py
+
+Ajoutés :
+
+- docs/JSON_COMPATIBILITY.md
+- docs/JSON_NOTEBOOK_PLAN.md
+- docs/json_compatibility/report.json
+- docs/json_compatibility/converted_schema.gbnf (contrôle dérivé, non actif)
+- tests/test_json_live.py
+- tests/check_json_grammars.py
+- tests/json_gbnf_check.cpp
+- tests/json_schema_to_gbnf.cpp
+
+
+## Préparation et contrôle du Smoke V2
+
+V1 a été archivée avant modification du constructeur. V2 rend l'extraction stricte,
+les champs inconnus à null, l'absence de valeurs par défaut et la distinction
+ports/connexion plus explicites, avec le même schéma rendu compact. Aucun exemple
+de solution ou règle spécifique à un cas n'est fourni. Template : 2408 → 1951
+caractères. Le nom technique V2 est distinct du nom historique V1.
+
+Tous les tests ont été exécutés avant génération : **248 passed in 4.90s**.
+Les quatre cas supplémentaires vérifient les sources/templates des deux versions,
+les archives et prompts V1, l'invariance aux références/contexte/IDs privés et le
+schéma compact sans changement canonique. Les contrôles existants de séparation
+M4 et d'évaluation post-génération restent actifs.
+
+Les 24 audits et 144 contrôles du Smoke V2 sont réussis et recalculés. Les sources
+mesurées sont identiques à V1 sauf le constructeur/version de prompt. Aucune
+modification de validateur, moteur, données, T2/T3 ou notebook ; .env et archives
+antérieures intacts. Aucun Full V2, aucune publication Git. Les statistiques de
+V2 sont mixtes et n'autorisent pas une conclusion de supériorité globale.

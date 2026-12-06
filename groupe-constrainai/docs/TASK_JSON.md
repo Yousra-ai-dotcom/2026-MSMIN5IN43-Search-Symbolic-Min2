@@ -78,7 +78,7 @@ The validator must independently perform the following operations:
 - Detect missing required fields.
 - Detect incorrect data types and unauthorized properties.
 - Check numerical constraints and allowed categories.
-- Compare generated information with the expected semantic result.
+- Keep reference-based semantic comparison in a separate `evaluate()` function, called only after generation; never expose references through M4 validation.
 - Return a ValidationResult compatible with src/contracts.py.
 - Provide useful error messages when validation fails.
 
@@ -146,7 +146,7 @@ All graphs must use actual benchmark measurements. Do not invent experimental re
 
 ## 11. Git workflow
 
-Work on a dedicated branch named feature/json-task.
+Work on the dedicated branch `feat/json` (the initially suggested name was `feature/json-task`).
 
 Make regular commits with descriptive messages.
 
@@ -178,3 +178,23 @@ Do not commit credentials, environment files, model weights, virtual environment
 - JSON Schema documentation: https://json-schema.org/
 - Python jsonschema documentation: https://python-jsonschema.readthedocs.io/
 - pytest documentation: https://docs.pytest.org/
+
+
+## 14. Prepared experimental protocol
+
+The initial V1 prompt (`json-v3`) is preserved exactly in the version archives.
+The active experimental V3 prompt is `json-extract-v3`; the schema, grammar and
+30 references remain unchanged.
+The diverse six-case Smoke is fixed before the first real generation. The runner
+now enforces the historical T2/T3 parameters, reuses their measurement recorder
+and audit, archives exact requests/sources, and separates all reference evaluation
+from M4. Invalid outputs score zero; backend errors cannot count as successes.
+Always report ten-field accuracy AND fully-correct rate; the non-null reference
+field score is a complementary macro metric with its own denominator.
+
+The five real experiments (V1 Smoke/Full, V2 Smoke, V3 Smoke/Full) are complete. No Full V2 was executed. V3 remains frozen as the final prompt; publication awaits approval. V2/V3 were designed after observing earlier results, so comparisons are development
+experiments, not independent evaluation. Native llama.cpp conversion/recognition
+is documented separately and is not a generation experiment.
+See [JSON_CONTRIBUTION.md](JSON_CONTRIBUTION.md) for definitions and commands,
+[JSON_COMPATIBILITY.md](JSON_COMPATIBILITY.md) for actual native limitations, and
+[JSON_NOTEBOOK_PLAN.md](JSON_NOTEBOOK_PLAN.md) for the deferred global notebook work.

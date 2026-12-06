@@ -2,6 +2,7 @@
 
 import json
 import math
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -64,7 +65,12 @@ def _parse(output: str) -> tuple[Any | None, str | None]:
         return None, f"Malformed or truncated JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}."
     except ValueError as exc:
         return None, f"Invalid JSON content: {exc}"
-    non_finite = _non_finite_path(value)
+    except RecursionError:
+        return None, "JSON nesting is too deep."
+    try:
+        non_finite = _non_finite_path(value)
+    except RecursionError:
+        return None, "JSON nesting is too deep."
     if non_finite:
         return value, f"Non-finite numeric value at {non_finite}."
     return value, None
@@ -111,60 +117,50 @@ def _same_value(field: str, actual: Any, expected: Any) -> bool:
 
 
 def evaluate(output: str, case: TestCase) -> tuple[ValidationResult, dict[str, Any]]:
-    """Score a completed output against the case reference after generation.
+    """Evaluate only after generation; never use this callback for M4.
 
-    The returned operational validity is unchanged. Reference-derived details
-    are kept in the separate metrics dictionary, never in retry feedback.
+    The historical score weights all ten fields equally. The complementary
+    score uses only non-null reference fields, and is undefined when none exist.
+    Invalid outputs score zero; invalid references remain evaluation errors.
     """
     operational = validate(output, case)
     metrics: dict[str, Any] = {
-        "status": "invalid_output",
-        "semantic_score": None,
-        "exact_match": None,
-        "matched_fields": 0,
-        "field_count": None,
-        "mismatched_fields": [],
-        "evaluation_errors": [],
+        "status": "invalid_output", "semantic_score": None, "exact_match": False,
+        "matched_fields": 0, "field_count": None, "mismatched_fields": [],
+        "explicit_field_score": None, "explicit_field_count": None,
+        "explicit_matched_fields": 0, "evaluation_errors": [],
     }
-    if not operational.valid:
-        metrics["mismatched_fields"] = ["$"]
-        metrics["semantic_score"] = 0.0
-        return operational, metrics
-
-    expected = case.expected
     try:
-        if not isinstance(expected, dict):
-            raise ValueError("Expected result must be an object.")
         schema = _load_schema()
-        fields = schema["required"]
-        if set(expected) != set(fields):
+        expected = case.expected
+        if not isinstance(expected, dict) or set(expected) != set(schema["required"]):
             raise ValueError("Expected result must contain exactly the ten schema fields.")
-        instance, parse_error = _parse(output)
-        if parse_error or not isinstance(instance, dict):
-            raise ValueError(parse_error or "Generated JSON must be an object.")
-    except (OSError, json.JSONDecodeError, jsonschema.SchemaError, KeyError, TypeError, ValueError) as exc:
+        if _non_finite_path(expected):
+            raise ValueError("Expected result contains a non-finite value.")
+        if not jsonschema.Draft202012Validator(schema).is_valid(expected):
+            raise ValueError("Expected result does not conform to the product schema.")
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, jsonschema.SchemaError) as exc:
         metrics.update(status="evaluation_error", evaluation_errors=[str(exc)])
         return operational, metrics
 
-    mismatches = [
-        field for field in fields
-        if not _same_value(field, instance[field], expected[field])
-    ]
+    fields = schema["required"]
+    explicit = [field for field in fields if expected[field] is not None]
+    metrics.update(field_count=len(fields), explicit_field_count=len(explicit))
+    if not operational.valid:
+        metrics.update(semantic_score=0.0, mismatched_fields=["$"],
+                       explicit_field_score=0.0 if explicit else None)
+        return replace(operational, semantic_score=0.0), metrics
+
+    instance, _ = _parse(output)  # Already independently validated above.
+    mismatches = [field for field in fields
+                  if not _same_value(field, instance[field], expected[field])]
     matched = len(fields) - len(mismatches)
+    explicit_matched = sum(field not in mismatches for field in explicit)
     score = matched / len(fields)
     metrics.update(
-        status="evaluated",
-        semantic_score=score,
-        exact_match=not mismatches,
-        matched_fields=matched,
-        field_count=len(fields),
-        mismatched_fields=mismatches,
+        status="evaluated", semantic_score=score, exact_match=not mismatches,
+        matched_fields=matched, mismatched_fields=mismatches,
+        explicit_matched_fields=explicit_matched,
+        explicit_field_score=explicit_matched / len(explicit) if explicit else None,
     )
-    # This score is attached only after generation; M4's validate() callback
-    # always returns semantic_score=None.
-    return ValidationResult(
-        operational.syntax_valid,
-        operational.constraints_valid,
-        score,
-        operational.errors,
-    ), metrics
+    return replace(operational, semantic_score=score), metrics

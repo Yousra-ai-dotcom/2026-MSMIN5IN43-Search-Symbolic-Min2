@@ -243,3 +243,110 @@ def test_invalid_validator_schema_is_reported(monkeypatch, tmp_path, case, valid
     result = json_validator.validate(encoded(valid_product), case)
     assert result.syntax_valid and result.constraints_valid is False
     assert result.errors[0].startswith("Validator configuration error:")
+
+
+@pytest.mark.parametrize("output", ["{}", "{bad", "```json\n{}\n```", "[1,2]"])
+def test_invalid_output_scores_zero_only_after_generation(case, output):
+    before = json_validator.validate(output, case)
+    after, metrics = json_validator.evaluate(output, case)
+    assert before.semantic_score is None
+    assert after.semantic_score == metrics["semantic_score"] == 0
+    assert metrics["explicit_field_score"] == 0
+    assert metrics["exact_match"] is False
+
+
+def test_explicit_field_metric_excludes_reference_nulls(case, valid_product):
+    valid_product["ram_gb"] = 8
+    after, metrics = json_validator.evaluate(encoded(valid_product), case)
+    assert after.semantic_score == .9
+    assert metrics["explicit_field_count"] == 4
+    assert metrics["explicit_matched_fields"] == 3
+    assert metrics["explicit_field_score"] == .75
+
+
+def test_all_null_reference_has_no_explicit_field_score(case):
+    case.expected = {field: None for field in FIELDS}
+    after, metrics = json_validator.evaluate(encoded(case.expected), case)
+    assert after.semantic_score == 1 and metrics["exact_match"]
+    assert metrics["explicit_field_count"] == 0
+    assert metrics["explicit_field_score"] is None
+
+
+@pytest.mark.parametrize("reference", [{}, None, {field: True for field in FIELDS}])
+def test_bad_references_are_evaluation_errors(case, valid_product, reference):
+    case.expected = reference
+    after, metrics = json_validator.evaluate(encoded(valid_product), case)
+    assert after.semantic_score is None
+    assert metrics["status"] == "evaluation_error"
+    assert metrics["evaluation_errors"] and not metrics["exact_match"]
+
+
+@pytest.mark.parametrize("ports", [["USB-A", "USB-A"], ["VGA"], [1]])
+def test_ports_invalid_or_duplicated(case, valid_product, ports):
+    valid_product["ports"] = ports
+    assert json_validator.validate(encoded(valid_product), case).constraints_valid is False
+
+
+def test_deep_json_is_reported_without_crashing(case):
+    result = json_validator.validate("[" * 2000 + "]" * 2000, case)
+    assert not result.valid and result.errors
+
+
+def test_long_valid_json_preserves_original_schema_policy(case, valid_product):
+    valid_product["name"] = "x" * 9000
+    assert json_validator.validate(encoded(valid_product), case).valid
+
+
+def test_validator_configuration_error_is_not_a_model_score(monkeypatch, tmp_path, case, valid_product):
+    path = tmp_path / "broken-schema.json"
+    path.write_text('{"type":"unknown-type"}')
+    monkeypatch.setattr(json_validator, "SCHEMA_PATH", path)
+    result, metrics = json_validator.evaluate(encoded(valid_product), case)
+    assert result.semantic_score is None
+    assert metrics["status"] == "evaluation_error" and metrics["evaluation_errors"]
+
+
+@pytest.mark.parametrize("version", ["V1", "V2", "V3"])
+def test_archived_json_prompts_and_experiments(version):
+    import hashlib
+    from src.run_json_live import ROOT, load_cases
+    metadata = json.loads((ROOT / "docs/prompts/json_versions.json").read_text())
+    entry = metadata["versions"][version]
+    source = (ROOT / entry["source"]).read_bytes()
+    assert hashlib.sha256(source).hexdigest() == entry["source_sha256"]
+    template = (ROOT / entry["template"]).read_bytes()
+    assert hashlib.sha256(template).hexdigest() == entry["template_sha256"]
+    namespace = {"__file__": str(ROOT / "src/tasks/json_task.py")}
+    exec(compile(source, entry["source"], "exec"), namespace)
+    builder = namespace["build_prompt"]
+    assert namespace["PROMPT_VERSION"] == entry["technical_name"]
+    assert builder(CaseContract("template", TaskType.JSON, "", None)) == template.decode()
+    assert namespace["get_schema"]() == get_schema()
+    cases = {c.case_id: c for c in load_cases()}
+    for folder, hashes in entry["series"].items():
+        directory = ROOT / folder
+        for name, digest in hashes.items():
+            assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
+        rows = [json.loads(line) for line in (directory / "runs.jsonl").read_text().splitlines()]
+        for row in rows:
+            assert row["attempts"][0]["prompt"] == builder(cases[row["case_id"]])
+
+
+def test_extraction_prompt_uses_only_public_request_and_schema(case):
+    from dataclasses import replace
+    from src.run_json_live import ROOT
+    public = build_prompt(case)
+    private = replace(case, case_id="PRIVATE-ID", expected={"secret": "PRIVATE-ANSWER"},
+                      context={"reference": "PRIVATE-CONTEXT"})
+    assert build_prompt(private) == public
+    assert build_prompt(replace(case, prompt="Different public request.")) != public
+    template = build_prompt(replace(case, prompt="", expected=None, context={}))
+    for row in json.loads((ROOT / "data/json_cases.json").read_text()):
+        assert row["case_id"] not in template and row["prompt"] not in template
+    assert "PRIVATE-ANSWER" not in public and "PRIVATE-CONTEXT" not in public
+
+
+def test_compact_schema_preserves_canonical_content(case):
+    prompt = build_prompt(case)
+    rendered = prompt.split("JSON Schema:\n", 1)[1].split("\n\nUser request:", 1)[0]
+    assert json.loads(rendered) == get_schema()
