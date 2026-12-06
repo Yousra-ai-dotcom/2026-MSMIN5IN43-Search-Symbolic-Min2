@@ -32,3 +32,8 @@ The catalog is used for DSL query execution and independent Z3 configuration val
 Out-of-stock products and different connection types are included to test failure scenarios and constraints.
 
 All prices are expressed in euros.
+
+For JSON benchmark requests, storage conversion follows the shared synthetic
+catalog convention: 1 TB is represented as 1024 GB. Every JSON reference
+contains all fields in `product_schema.json`; missing and inapplicable values
+are explicitly `null`.

@@ -46,6 +46,8 @@ Les quatre méthodes seront comparées sur les trois tâches afin d'étudier leu
 
 Pour la tâche mini-DSL, Structured Outputs utilise une structure JSON contenant la requête. La validation opérationnelle contrôle la syntaxe et les champs autorisés ; l’évaluation sémantique compare ensuite les résultats et les conditions aux références, après la génération. Les nouvelles tentatives de M4 ne consultent jamais les réponses attendues.
 
+La tâche JSON réutilise un schéma canonique à dix champs. Son validateur opérationnel vérifie uniquement la syntaxe et le schéma; `evaluate()` mesure séparément l'accord aux dix champs de référence après la génération. Le runner JSON retire les références des cas transmis à `GenerationEngine`, y compris pour M4. La grammaire JSON GBNF contraint la structure de M3; les bornes numériques restent vérifiées par le validateur.
+
 La [documentation du mini-DSL](docs/DSL.md) décrit le langage, les interfaces, l’algorithme d’équivalence, les métriques et les limites. Les 30 cas synthétiques comprennent 28 recherches évaluables et 2 demandes nécessitant une clarification, analysées séparément.
 
 ### État final de T3 — configuration avec Z3
@@ -258,6 +260,17 @@ Toutes les commandes suivantes doivent être exécutées depuis le dossier `grou
 
 La tâche T2 et son script d’expériences sont fonctionnels. Les commandes du benchmark global et de la démonstration ci-dessous sont des interfaces prévues : leur implémentation reste à réaliser.
 
+### Vérifier T1 JSON avec le modèle local
+
+Avec le serveur llama.cpp actif sur `127.0.0.1:8080` et le modèle Qwen2.5-1.5B-Instruct Q4_K_M annoncé par le serveur :
+
+```bash
+python -m src.run_json_live --suite smoke
+python -m src.run_json_live --suite full
+```
+
+Le Smoke couvre six cas diversifiés (json-04, 07, 11, 18, 26, 29) avec les quatre méthodes ; le Full couvre les 30 cas, soit 120 évaluations. Chaque exécution est enregistrée dans un nouveau sous-dossier `results/json_{smoke|full}_<UTC>/`, avec prompts, sorties brutes par tentative, paramètres, empreintes et évaluations. Le runner s'arrête avant toute génération si le serveur ou le modèle requis manque. La conversion M2 et la reconnaissance M3 ont été contrôlées dans les bibliothèques llama.cpp installées sans génération ; certaines contraintes ne sont pas imposées par le décodage. Les cinq expériences T1 sont terminées (Smoke/Full V1, Smoke V2, Smoke/Full V3). V3 est le prompt final retenu : Full conforme 25/30, 30/30, 30/30, 26/30 et réponses entières 1, 2, 2, 1 (M1 à M4). Les hallucinations diminuent fortement, mais la syntaxe M1/M4 régresse ; M4 ne récupère aucune réponse entière par retry. V2/V3 sont des expériences de développement après observation des résultats précédents, pas des évaluations indépendantes. Aucun Full V2 ni V4. Publication en attente de validation. Les résultats sont dans [T1_RESULTS.md](docs/T1_RESULTS.md). Voir [JSON_CONTRIBUTION.md](docs/JSON_CONTRIBUTION.md) pour le protocole et [JSON_COMPATIBILITY.md](docs/JSON_COMPATIBILITY.md) pour les limites mesurées.
+
 ### Exécuter le benchmark
 
 ```bash
@@ -291,7 +304,7 @@ Le même script utilise le moteur commun et les paramètres existants. Le mode `
 python -m jupyter notebook
 ```
 
-Les notebooks du dossier `notebooks/` présenteront les analyses, les comparaisons et les visualisations des résultats expérimentaux.
+Le notebook `notebooks/benchmark_analysis.ipynb` lit les exécutions archivées sous `results/`, sélectionne au plus une suite par tâche, affiche les identifiants choisis et préserve les métriques manquantes. Les Smoke et Full JSON V1 sont archivés ; les résultats T3 sont sur la branche commune. Le notebook global sera adapté après intégration selon [le plan dédié](docs/JSON_NOTEBOOK_PLAN.md).
 
 ## Tests
 
@@ -356,11 +369,13 @@ Les vérificateurs indépendants doivent pouvoir être testés sans moteur LLM a
 | Compilation initiale des contrats communs | Réalisée avec succès |
 | Validité syntaxique du catalogue JSON | Vérifiée |
 | Unicité des identifiants des produits | Vérifiée |
-| Tests fonctionnels JSON | À compléter |
+| Tests fonctionnels JSON | 38 tests historiques ; corrections et tests supplémentaires décrits dans [JSON_CONTRIBUTION.md](docs/JSON_CONTRIBUTION.md) |
 | Tests fonctionnels DSL | 120 tests réussis, sans modèle LLM |
 | Tests fonctionnels Z3 | À compléter |
-| Tests du moteur LLM et des méthodes | Réussis ; inclus dans les 164 tests de la suite |
-| Tests d’intégration | Raccordement T2 au moteur vérifié ; intégration des trois tâches à réaliser |
+| Tests du moteur LLM et des méthodes | Réussis dans la suite complète |
+| Tests d’intégration | 244 tests réussis sur cette branche, dont 80 tests T1 ; clients simulés, aucune génération live. La suite réunie avec T3 sera vérifiée après intégration. |
+
+Les 202 tests historiques de la contribution initiale ont été rapportés sous Python 3.14.9. La préparation corrigée est vérifiée sur le Mac avec Python stable 3.10.13 ; les résultats récents sont dans [JSON_CONTRIBUTION.md](docs/JSON_CONTRIBUTION.md). Aucun test standard n'appelle le LLM.
 
 Les vérifications T2 et leurs commandes reproductibles sont détaillées dans [docs/DSL.md](docs/DSL.md). Les tests avec un client LLM simulé ne constituent pas des résultats expérimentaux de génération réelle.
 
@@ -437,7 +452,7 @@ La comparaison globale ci-dessous reste à mesurer.
 | M3 — Grammar-guided decoding | À mesurer | À mesurer | À mesurer | À mesurer |
 | M4 — Post-validation | À mesurer | À mesurer | À mesurer | À mesurer |
 
-Les résultats T2 sont disponibles dans `results/`. Les analyses des trois tâches et leurs visualisations restent à intégrer aux notebooks du groupe.
+Les résultats T2 sont disponibles dans `results/`. Les expériences JSON restent à lancer avec le modèle local; aucune métrique JSON n'est inventée. Le notebook analyse les sous-dossiers existants et conserve les données absentes comme manquantes.
 
 ### Visualisations prévues
 
