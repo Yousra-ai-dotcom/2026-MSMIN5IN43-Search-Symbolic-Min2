@@ -4,7 +4,7 @@ Toutes les commandes ci-dessous partent de `groupe-constrainai/`, sauf indicatio
 
 ## 1. Python et dépendances
 
-Environnement vérifié : Python 3.10.13 sur macOS. Installer Python 3.10 avec l’outil adapté à son système, puis :
+Environnements vérifiés : Python 3.10.13 sur macOS et Python 3.13.0 sous Windows. Python 3.10 reste la version de référence recommandée pour le projet. Installer Python 3.10 avec l’outil adapté à son système, puis :
 
 ```sh
 python3.10 -m venv .venv
@@ -131,4 +131,67 @@ py -3.10 -m venv .venv
 
 L’activation PowerShell n’est pas obligatoire : l’appel explicite de l’interpréteur évite de changer la politique d’exécution du système. Les commandes Bash de compilation et d’expérimentation précédentes ne sont pas des commandes PowerShell. Pour compiler llama.cpp sous Windows, suivre les instructions Windows de la documentation officielle déjà citée ; aucune compilation Windows n’a été réalisée dans cette session.
 
-Un ancien clone dont les fichiers protégés auraient déjà été convertis en CRLF doit retrouver les octets originaux du dépôt avant validation. Ne pas modifier les inventaires, supprimer le contrôle SHA-256 ou normaliser les fichiers au moment du hachage pour masquer un échec. La correction est vérifiée sur macOS, avec chemins Windows et encodage CP1252 simulés ; elle ne constitue pas encore une exécution native Windows. Voir [le rapport](../reports/CORRECTIONS_PORTABILITE.md).
+### Anciens clones Windows et fins de ligne CRLF
+
+Un ancien clone Windows peut conserver des fichiers convertis en CRLF avant l’introduction du fichier `.gitattributes`, même après un changement de branche.
+
+Pour identifier ces fichiers, exécuter depuis `groupe-constrainai/` :
+
+```powershell
+git config --show-origin --get core.autocrlf
+git ls-files --eol -- data/ results/ src/ docs/prompts/ | Select-String "w/crlf|w/mixed"
+```
+
+Si des fichiers protégés apparaissent avec des fins de ligne CRLF ou mixtes, la procédure recommandée et vérifiée consiste à créer un nouveau clone dans un dossier distinct, sans conversion automatique des fins de ligne.
+
+Depuis le dossier parent du dépôt :
+
+```powershell
+git -c core.autocrlf=false clone --branch fix/constrainai-cross-platform --single-branch https://github.com/Yousra-ai-dotcom/2026-MSMIN5IN43-Search-Symbolic-Min2.git ConstrainAI-Windows-Test
+
+cd ConstrainAI-Windows-Test
+git config --local core.autocrlf false
+cd groupe-constrainai
+```
+
+Vérifier ensuite les fins de ligne :
+
+```powershell
+git ls-files --eol -- data/ results/ src/ docs/prompts/ | Select-String "w/crlf|w/mixed"
+git ls-files --eol -- data/
+```
+
+La première commande ne doit afficher aucun fichier concerné. Les fichiers de données doivent présenter des fins de ligne LF dans l’index et dans la copie locale.
+
+Créer ensuite un environnement Python et installer les dépendances :
+
+```powershell
+python -m venv .venv-windows
+.\.venv-windows\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv-windows\Scripts\python.exe -m pytest -q
+.\.venv-windows\Scripts\python.exe -m src.benchmark
+.\.venv-windows\Scripts\python.exe -m src.benchmark --history
+.\.venv-windows\Scripts\python.exe -m streamlit run src/app.py
+```
+
+Cette procédure préserve l’ancien clone, les archives expérimentales et leurs empreintes SHA-256. Il ne faut ni modifier les inventaires, ni désactiver les contrôles d’intégrité, ni normaliser les fichiers au moment du hachage pour masquer un échec.
+
+### Validation native Windows — 7 décembre 2026
+
+La procédure a été exécutée par @aya-aitelcadi sur un environnement Windows natif.
+
+| Vérification | Résultat |
+|---|---|
+| Tests automatisés | 559 réussis |
+| Échecs et erreurs | 0 |
+| Avertissements non bloquants | 14 |
+| Durée des tests | 127,65 secondes |
+| Benchmark final | 3 expériences, 360 évaluations vérifiées |
+| Benchmark historique | 15 expériences, 936 évaluations vérifiées |
+| Interface Streamlit | 5 pages fonctionnelles |
+
+Les résultats scientifiques archivés sont conservés. La génération en direct sous Windows n’a pas été testée, car elle nécessite une installation distincte de llama.cpp et du modèle Qwen.
+
+L’indisponibilité du serveur LLM n’empêche pas la consultation des archives, des tableaux et des graphiques.
+
+Voir [le rapport de correction de portabilité](../reports/CORRECTIONS_PORTABILITE.md).

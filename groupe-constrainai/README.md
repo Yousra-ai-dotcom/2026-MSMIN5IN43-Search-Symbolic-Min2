@@ -197,7 +197,9 @@ Pour exécuter l’ensemble des tests automatisés de manière non interactive :
 python -m pytest -q
 ```
 
-**Vérification complémentaire du 7 décembre 2026 : 559 tests réussis sur macOS**, dont 40 nouvelles régressions de portabilité. Les 519 tests annoncés à la livraison décrivaient la vérification initiale sur Mac ; le professeur a ensuite révélé un défaut sous Windows. La suite actuelle passe aussi avec une simulation des chemins Windows et de l’encodage CP1252, ainsi que dans un environnement Python neuf. **La validation native Windows reste à effectuer.** Voir [CORRECTIONS_PORTABILITE.md](reports/CORRECTIONS_PORTABILITE.md).
+**Vérification complémentaire du 7 décembre 2026 : 559 tests réussis sous macOS et Windows**, dont 40 nouveaux tests de régression de portabilité. Les 519 tests annoncés à la livraison décrivaient la vérification initiale sur Mac ; le professeur a ensuite révélé un défaut sous Windows. La suite actuelle passe également avec une simulation des chemins Windows et de l’encodage CP1252, ainsi que dans un environnement Python neuf.
+
+La validation native sous Windows a été réalisée sur un nouveau clone avec `core.autocrlf=false` : 559 tests réussis, aucun échec, aucune erreur et 14 avertissements non bloquants. Voir [CORRECTIONS_PORTABILITE.md](reports/CORRECTIONS_PORTABILITE.md).
 
 Les tests couvrent notamment :
 
@@ -397,11 +399,29 @@ La présentation de soutenance est disponible au format PDF :
 
 Le projet comprend le code source, les données synthétiques, les tests automatisés, les archives expérimentales, le benchmark, le notebook d’analyse et l’interface Streamlit.
 
-La soumission est réalisée via la [Pull Request nº 4](https://github.com/jsboigeEPF/2026-MSMIN5IN43-Search-Symbolic-Min2/pull/4), fusionnée par le professeur. Les corrections complémentaires sont préparées sur `fix/constrainai-cross-platform` et restent en attente de validation avant publication.
-
+La soumission initiale est réalisée via la [Pull Request n° 4](https://github.com/jsboigeEPF/2026-MSMIN5IN43-Search-Symbolic-Min2/pull/4), fusionnée par le professeur. Les corrections complémentaires de portabilité sont disponibles sur la branche `fix/constrainai-cross-platform` et ont été validées sous macOS et Windows.
 
 ### Exemple réel : JSON valide mais infidèle
 
 Dans le Full T1 V3, `json-01` avec M2 produit un objet JSON conforme au schéma mais invente `name`, `ports` et `connection`. La réussite stricte est fausse et l’accord sur dix champs est de 0,7. Le [rapport de portabilité](reports/CORRECTIONS_PORTABILITE.md#exemple-t1-réel-à-montrer) reproduit la demande, la réponse brute, la référence et le parcours Streamlit. Cet exemple vient des archives historiques, pas des nouvelles démonstrations.
 
 La correction complémentaire des chemins, de l’encodage, les régressions et les vérifications ont été réalisées avec l’assistance de ChatGPT/Codex. Les prompts finaux restent sélectionnés après observation ; aucun jeu de test indépendant n’a été ajouté et les résultats ne mesurent pas une généralisation indépendante.
+
+### Validation multiplateforme — 7 décembre 2026
+
+À la suite du retour du professeur, les problèmes de portabilité liés aux séparateurs de chemins et aux fins de ligne LF/CRLF ont été traités.
+
+| Vérification | macOS | Windows |
+|---|---|---|
+| Tests automatisés | 559 réussis | 559 réussis |
+| Benchmark historique | 936 évaluations vérifiées | 936 évaluations vérifiées |
+| Benchmark final | 360 évaluations vérifiées | 360 évaluations vérifiées |
+| Interface Streamlit | 5 pages vérifiées | 5 pages vérifiées |
+
+La validation native sous Windows a été réalisée par @aya-aitelcadi sur un nouveau clone avec `core.autocrlf=false`. La suite de tests a donné 559 réussites, aucun échec, aucune erreur et 14 avertissements non bloquants, en 127,65 secondes.
+
+Les archives expérimentales et leurs empreintes SHA-256 sont conservées. Aucune nouvelle campagne de génération n'a été nécessaire.
+
+La génération interactive a été vérifiée sous macOS, mais n'a pas été testée sous Windows. Le fonctionnement hors ligne ne nécessite ni serveur llama.cpp ni modèle LLM.
+
+Pour plus de détails, consulter le [rapport de correction de portabilité](reports/CORRECTIONS_PORTABILITE.md).
