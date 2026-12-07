@@ -17,7 +17,7 @@ from src.validators.dsl_validator import ROOT, parse_query
 
 
 def main(executable):
-    cases = json.loads((ROOT / 'data/dsl_cases.json').read_text())
+    cases = json.loads((ROOT / 'data/dsl_cases.json').read_text(encoding='utf-8'))
     queries = [c['expected']['query'] for c in cases if 'query' in c['expected']]
     for category, field, op, number in itertools.product(
         ('laptop','monitor','keyboard','mouse'),

@@ -48,7 +48,7 @@ def test_audit_distinguishes_client_latency_from_retry_loop_latency():
 def test_suite_selection_is_fixed_and_independent_of_annotations():
     import json
     from src.check_dsl_live import ROOT, CASE_IDS, select_cases
-    rows = json.loads((ROOT / 'data/dsl_cases.json').read_text())
+    rows = json.loads((ROOT / 'data/dsl_cases.json').read_text(encoding='utf-8'))
     assert tuple(c.case_id for c in select_cases(rows, 'smoke')) == CASE_IDS
     assert len(select_cases(rows, 'full')) == 30
     for row in rows:
@@ -63,7 +63,7 @@ def test_prompt_examples_do_not_reuse_dataset_requests_or_answers():
     from src.contracts import TestCase, TaskType
     from src.tasks.dsl_task import build_prompt
     template = build_prompt(TestCase('template', TaskType.DSL, '', None))
-    for row in json.loads((ROOT / 'data/dsl_cases.json').read_text()):
+    for row in json.loads((ROOT / 'data/dsl_cases.json').read_text(encoding='utf-8')):
         assert row['prompt'] not in template
         if 'query' in row['expected']:
             # Compare complete example lines, not prefixes such as FIND monitor.
@@ -80,7 +80,7 @@ def test_full_runner_hides_annotations_and_evaluates_only_after_generation(monke
     import src.check_dsl_live as live
     from src.validators.dsl_validator import validate, evaluate
 
-    rows = json.loads((live.ROOT / 'data/dsl_cases.json').read_text())
+    rows = json.loads((live.ROOT / 'data/dsl_cases.json').read_text(encoding='utf-8'))
     for row in rows:
         row['expected']['private_annotation'] = 'PRIVATE_REFERENCE_MARKER'
         row['context'] = {'private': 'PRIVATE_CONTEXT_MARKER'}
@@ -125,7 +125,7 @@ def test_full_runner_hides_annotations_and_evaluates_only_after_generation(monke
     output = tmp_path / 'results/full'
     monkeypatch.setattr(sys, 'argv', ['check_dsl_live', '--suite', 'full', '--output-dir', str(output)])
     live.main()
-    report = json.loads((output / 'evaluations.json').read_text())
+    report = json.loads((output / 'evaluations.json').read_text(encoding='utf-8'))
     assert report['completed_runs'] == 120
     for group, size in [('supported', 28), ('development_6', 6),
                         ('complementary_22', 22), ('clarification', 2)]:

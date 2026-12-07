@@ -31,7 +31,7 @@ def summaries(experiments, scope='primary'):
 
 def cases(task):
     name={'json':'json_cases.json','dsl':'dsl_cases.json','config':'config_cases.json'}[task]
-    rows=json.loads((ROOT/'data'/name).read_text())
+    rows=json.loads((ROOT/'data'/name).read_text(encoding='utf-8'))
     return [TestCase(**{**r,'task':TaskType(task)}) for r in rows]
 
 

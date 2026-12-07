@@ -105,7 +105,7 @@ def test_positive_semantic_retry_recovery_is_counted(final):
     first['generation']['output']='{bad'
     raw.update(method='post_validation',attempts=[first,last],attempt_count=2)
     raw['generation']['attempts']=2
-    cases={c['case_id']:c for c in json.loads((ROOT/'data/json_cases.json').read_text())}
+    cases={c['case_id']:c for c in json.loads((ROOT/'data/json_cases.json').read_text(encoding='utf-8'))}
     r=_normalize(raw,'json','synthetic-analysis-only','test','smoke',cases)
     a=aggregate([r])[0]
     assert a['semantic_recovery']==1 and a['llm_calls']==2
@@ -125,7 +125,7 @@ def test_error_never_strict_success_in_adapter(final):
     from src.analysis.archives import _json_adapter
     r=deepcopy(next(r for r in final[0].records if r['strict_success'])['archive_record'])
     r['generation']['error']='backend error';r['operational_valid']=False
-    cases=json.loads((ROOT/'data/json_cases.json').read_text())
+    cases=json.loads((ROOT/'data/json_cases.json').read_text(encoding='utf-8'))
     expected=next(c['expected'] for c in cases if c['case_id']==r['case_id'])
     d=_json_adapter(r,expected)
     assert d['strict_success'] is False and d['null_analyzed']==0
@@ -143,7 +143,7 @@ def copy_archive(tmp_path):
 
 def edit_report(copy_archive,edit):
     root,run_id=copy_archive;p=root/'results'/run_id/'evaluations.json'
-    data=json.loads(p.read_text());edit(data);p.write_text(json.dumps(data))
+    data=json.loads(p.read_text(encoding='utf-8'));edit(data);p.write_text(json.dumps(data))
     return root,run_id
 
 
@@ -168,28 +168,28 @@ def test_incomplete_duplicate_or_false_report_refused(copy_archive,edit):
 
 def test_interrupted_manifest_refused(copy_archive):
     root,run_id=copy_archive;p=root/'results'/run_id/'manifest.json'
-    d=json.loads(p.read_text());d['status']='interrupted';p.write_text(json.dumps(d))
+    d=json.loads(p.read_text(encoding='utf-8'));d['status']='interrupted';p.write_text(json.dumps(d))
     with pytest.raises(ArchiveError,match='not completed'):load_experiment(run_id,root)
 
 
 def test_changed_reference_hash_refused(copy_archive):
-    root,run_id=copy_archive;p=root/'data/json_cases.json';p.write_text(p.read_text()+'\n')
+    root,run_id=copy_archive;p=root/'data/json_cases.json';p.write_text(p.read_text(encoding='utf-8')+'\n')
     with pytest.raises(ArchiveError,match='dataset hash'):load_experiment(run_id,root)
 
 
 def test_changed_public_schema_refused(copy_archive):
-    root,run_id=copy_archive;p=root/'data/product_schema.json';p.write_text(p.read_text()+'\n')
+    root,run_id=copy_archive;p=root/'data/product_schema.json';p.write_text(p.read_text(encoding='utf-8')+'\n')
     with pytest.raises(ArchiveError,match='schema hash'):load_experiment(run_id,root)
 
 
 def test_changed_posthoc_validator_refused(copy_archive):
-    root,run_id=copy_archive;p=root/'src/validators/json_validator.py';p.write_text(p.read_text()+'\n')
+    root,run_id=copy_archive;p=root/'src/validators/json_validator.py';p.write_text(p.read_text(encoding='utf-8')+'\n')
     with pytest.raises(ArchiveError,match='validator source'):load_experiment(run_id,root)
 
 
 def test_changed_raw_attempt_refused(copy_archive):
     root,run_id=copy_archive;p=root/'results'/run_id/'generations.jsonl'
-    rows=[json.loads(l) for l in p.read_text().splitlines()];rows[0]['prompt']='altered'
+    rows=[json.loads(l) for l in p.read_text(encoding='utf-8').splitlines()];rows[0]['prompt']='altered'
     p.write_text('\n'.join(json.dumps(r) for r in rows)+'\n')
     with pytest.raises(ArchiveError):load_experiment(run_id,root)
 
@@ -200,7 +200,7 @@ def test_missing_archived_source_refused(copy_archive):
 
 
 def test_changed_report_fingerprint_refused(copy_archive):
-    root,run_id=copy_archive;p=root/'results'/run_id/'REPORT.md';p.write_text(p.read_text()+'changed')
+    root,run_id=copy_archive;p=root/'results'/run_id/'REPORT.md';p.write_text(p.read_text(encoding='utf-8')+'changed')
     with pytest.raises(ArchiveError,match='fingerprint'):load_experiment(run_id,root)
 
 
@@ -224,13 +224,13 @@ def test_read_only_offline_and_no_llm_import(monkeypatch):
     assert sum(len(e.records) for e in experiments)==936
     assert before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'results').rglob('*') if p.is_file()}
     # Imported elsewhere by the existing suite is fine; the analysis source itself has no LLM dependency.
-    assert 'LLMClient' not in (ROOT/'src/analysis/archives.py').read_text()
+    assert 'LLMClient' not in (ROOT/'src/analysis/archives.py').read_text(encoding='utf-8')
 
 
 def test_export_preserves_raw_nulls_and_refuses_overwrite(final,tmp_path):
     output=tmp_path/'new';bundle=export_analysis(final,output)
     assert bundle['evaluation_count']==360
-    rows=[json.loads(l) for l in (output/'records.jsonl').read_text().splitlines()]
+    rows=[json.loads(l) for l in (output/'records.jsonl').read_text(encoding='utf-8').splitlines()]
     assert rows[0]['archive_record']==final[0].records[0]['archive_record']
     assert rows[0]['f1'] is None
     assert all('task' in r for r in bundle['summary'])

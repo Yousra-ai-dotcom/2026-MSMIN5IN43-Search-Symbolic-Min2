@@ -14,7 +14,7 @@ PAGES={'Overview':overview,'Live Playground':live,'Experiments':experiments,'Ben
 
 def main():
     st.set_page_config(page_title='ConstrainAI — Génération fiable par LLM',page_icon='◈',layout='wide')
-    st.markdown('<style>'+(ROOT/'src/ui/style.css').read_text()+'</style>',unsafe_allow_html=True)
+    st.markdown('<style>'+(ROOT/'src/ui/style.css').read_text(encoding='utf-8')+'</style>',unsafe_allow_html=True)
     with st.sidebar:
         st.markdown('<div class="brand"><span class="brand-mark">C/</span>ConstrainAI</div>',unsafe_allow_html=True)
         st.caption('Génération fiable par LLM')

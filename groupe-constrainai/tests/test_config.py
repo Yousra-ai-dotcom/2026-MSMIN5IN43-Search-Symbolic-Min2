@@ -359,7 +359,7 @@ def test_prompt_is_invariant_to_private_answers_and_tags():
 
 def test_active_prompt_is_exact_full_v1_source():
     import hashlib
-    manifest = json.loads((ROOT / "results/t3_full_20261205T235341Z/manifest.json").read_text())
+    manifest = json.loads((ROOT / "results/t3_full_20261205T235341Z/manifest.json").read_text(encoding='utf-8'))
     assert hashlib.sha256((ROOT / "src/tasks/config_task.py").read_bytes()).hexdigest() == (
         manifest["source_sha256"]["src/tasks/config_task.py"])
 
@@ -367,7 +367,7 @@ def test_active_prompt_is_exact_full_v1_source():
 @pytest.mark.parametrize("version", ["v1", "v2", "v3"])
 def test_archived_prompt_sources_and_experiments_are_reproducible(version):
     import hashlib
-    metadata = json.loads((ROOT / "docs/prompts/t3_versions.json").read_text())
+    metadata = json.loads((ROOT / "docs/prompts/t3_versions.json").read_text(encoding='utf-8'))
     archived = metadata["versions"][version]
     source = (ROOT / archived["source"]).read_bytes()
     assert hashlib.sha256(source).hexdigest() == archived["source_sha256"]
@@ -384,10 +384,10 @@ def test_archived_prompt_sources_and_experiments_are_reproducible(version):
         directory = ROOT / folder
         for name, digest in fingerprints.items():
             assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
-        manifest = json.loads((directory / "manifest.json").read_text())
+        manifest = json.loads((directory / "manifest.json").read_text(encoding='utf-8'))
         assert manifest["source_sha256"]["src/tasks/config_task.py"] == archived["source_sha256"]
         assert namespace["CONFIG_SCHEMA"] == manifest["json_schema"] == CONFIG_SCHEMA
-        records = [json.loads(line) for line in (directory / "generations.jsonl").read_text().splitlines()]
+        records = [json.loads(line) for line in (directory / "generations.jsonl").read_text(encoding='utf-8').splitlines()]
         for record in records:
             assert record["attempts"][0]["prompt"] == builder(by_id[record["case_id"]])
 

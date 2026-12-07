@@ -18,13 +18,13 @@ raise SystemExit(main(['--history','--output',sys.argv[1]]))
 """
     result=subprocess.run([sys.executable,'-B','-c',code,str(tmp_path/'history')],cwd=ROOT,capture_output=True,text=True)
     assert result.returncode==0,result.stderr
-    bundle=json.loads((tmp_path/'history/analysis.json').read_text())
+    bundle=json.loads((tmp_path/'history/analysis.json').read_text(encoding='utf-8'))
     assert bundle['evaluation_count']==936 and len(bundle['experiments'])==15
-    assert len((tmp_path/'history/records.jsonl').read_text().splitlines())==936
+    assert len((tmp_path/'history/records.jsonl').read_text(encoding='utf-8').splitlines())==936
 
 
 def test_notebook_uses_common_source_without_generation():
-    notebook=json.loads((ROOT/'notebooks/benchmark_analysis.ipynb').read_text())
+    notebook=json.loads((ROOT/'notebooks/benchmark_analysis.ipynb').read_text(encoding='utf-8'))
     code='\n'.join(''.join(c['source']) for c in notebook['cells'] if c['cell_type']=='code')
     assert 'from src.analysis import' in code and 'load_history()' in code
     assert 'FINAL_RUNS' in code and "aggregate(records, 'primary')" in code
@@ -39,7 +39,7 @@ def test_notebook_table_orders_and_translates_without_changing_data():
     import pandas as pd
     from src.ui.french import COLUMNS
     from src.analysis.metrics import METHODS
-    notebook=json.loads((ROOT/'notebooks/benchmark_analysis.ipynb').read_text())
+    notebook=json.loads((ROOT/'notebooks/benchmark_analysis.ipynb').read_text(encoding='utf-8'))
     source=next(''.join(c['source']) for c in notebook['cells'] if c['cell_type']=='code' and 'def table(' in ''.join(c['source']))
     tree=ast.parse(source)
     function=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='table')
@@ -60,7 +60,7 @@ def test_notebook_table_orders_and_translates_without_changing_data():
 def test_notebook_distinguishes_raw_llm_from_interpreted_dsl(capsys):
     import ast
     from src.analysis import load_history
-    notebook=json.loads((ROOT/'notebooks/benchmark_analysis.ipynb').read_text())
+    notebook=json.loads((ROOT/'notebooks/benchmark_analysis.ipynb').read_text(encoding='utf-8'))
     source=next(''.join(c['source']) for c in notebook['cells'] if c['cell_type']=='code' and "('dsl','DSL-001','structured')" in ''.join(c['source']))
     tree=ast.parse(source)
     loop=next(n for n in tree.body if isinstance(n,ast.For))

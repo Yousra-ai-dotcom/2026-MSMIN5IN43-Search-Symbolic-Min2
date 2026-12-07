@@ -197,7 +197,7 @@ Pour exécuter l’ensemble des tests automatisés de manière non interactive :
 python -m pytest -q
 ```
 
-**Résultat de la dernière campagne de vérification : 519 tests réussis.**
+**Vérification complémentaire du 7 décembre 2026 : 559 tests réussis sur macOS**, dont 40 nouvelles régressions de portabilité. Les 519 tests annoncés à la livraison décrivaient la vérification initiale sur Mac ; le professeur a ensuite révélé un défaut sous Windows. La suite actuelle passe aussi avec une simulation des chemins Windows et de l’encodage CP1252, ainsi que dans un environnement Python neuf. **La validation native Windows reste à effectuer.** Voir [CORRECTIONS_PORTABILITE.md](reports/CORRECTIONS_PORTABILITE.md).
 
 Les tests couvrent notamment :
 
@@ -397,4 +397,11 @@ La présentation de soutenance est disponible au format PDF :
 
 Le projet comprend le code source, les données synthétiques, les tests automatisés, les archives expérimentales, le benchmark, le notebook d’analyse et l’interface Streamlit.
 
-La soumission est réalisée via la [Pull Request nº 4](https://github.com/jsboigeEPF/2026-MSMIN5IN43-Search-Symbolic-Min2/pull/4), actuellement en brouillon.
+La soumission est réalisée via la [Pull Request nº 4](https://github.com/jsboigeEPF/2026-MSMIN5IN43-Search-Symbolic-Min2/pull/4), fusionnée par le professeur. Les corrections complémentaires sont préparées sur `fix/constrainai-cross-platform` et restent en attente de validation avant publication.
+
+
+### Exemple réel : JSON valide mais infidèle
+
+Dans le Full T1 V3, `json-01` avec M2 produit un objet JSON conforme au schéma mais invente `name`, `ports` et `connection`. La réussite stricte est fausse et l’accord sur dix champs est de 0,7. Le [rapport de portabilité](reports/CORRECTIONS_PORTABILITE.md#exemple-t1-réel-à-montrer) reproduit la demande, la réponse brute, la référence et le parcours Streamlit. Cet exemple vient des archives historiques, pas des nouvelles démonstrations.
+
+La correction complémentaire des chemins, de l’encodage, les régressions et les vérifications ont été réalisées avec l’assistance de ChatGPT/Codex. Les prompts finaux restent sélectionnés après observation ; aucun jeu de test indépendant n’a été ajouté et les résultats ne mesurent pas une généralisation indépendante.

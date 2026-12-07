@@ -314,13 +314,13 @@ def load_experiment(run_id, root=ROOT):
             expected = {k:{m:_historical_method([r for r in g if r['method']==m], task) for m in METHODS} for k,g in groups.items() if g}
             _equal(expected, from_groups, 'group_summaries')
         inventory = _read(Path(__file__).with_name('archive_inventory.json'))[run_id]
-        files = {str(p.relative_to(folder)): _sha(p) for p in folder.rglob('*') if p.is_file()}
+        files = {p.relative_to(folder).as_posix(): _sha(p) for p in folder.rglob('*') if p.is_file()}
         _equal(files, inventory, 'frozen archive fingerprint inventory')
         normalized = [_normalize(r,task,run_id,version,suite,cases) for r in rows]
         verification = {'archive_rows':len(rows), 'attempts':sum(len(r['attempts']) for r in rows),
                         'measurement_checks':len(rows)*6, 'aggregates_match':True,
                         'legacy_missing_files': ['runner_source.py', 'prompt_template.txt'] if run_id == 't2_local_20261204T155540Z' else [],
-                        'file_sha256':{str(p.relative_to(folder)):_sha(p) for p in sorted(folder.rglob('*')) if p.is_file()}}
+                        'file_sha256':dict(sorted(files.items()))}
         return Experiment(run_id,task,version,suite,manifest,normalized,calculated,verification)
     except (KeyError, TypeError, IndexError, AttributeError, OSError) as exc:
         raise ArchiveError(f'{run_id}: malformed archive ({exc})') from exc

@@ -61,6 +61,7 @@ def test_benchmark_tables_and_charts_are_ordered_offline(monkeypatch,task):
     monkeypatch.setattr(services,'check_server',forbidden)
     at=AppTest.from_file(str(ROOT/'src/app.py'),default_timeout=30).run()
     at.sidebar.radio[0].set_value('Benchmark').run()
+    assert not at.error,[e.value for e in at.error]
     at.selectbox(key='benchmark_task').set_value(task).run()
     assert not at.exception
     for table in at.dataframe:
@@ -90,6 +91,7 @@ def test_empty_json_scope_does_not_hide_costs_and_history(monkeypatch):
     monkeypatch.setattr(services,'LLMClient',forbidden)
     at=AppTest.from_file(str(ROOT/'src/app.py'),default_timeout=30).run()
     at.sidebar.radio[0].set_value('Benchmark').run()
+    assert not at.error,[e.value for e in at.error]
     at.radio(key='benchmark_scope').set_value('Special cases').run()
     assert not at.exception
     assert [t.label for t in at.tabs]==['Validité et fidélité','Coûts et nouvelles tentatives','Évolution des prompts']
@@ -103,6 +105,7 @@ def test_config_special_scope_explains_independent_groups(monkeypatch):
     monkeypatch.setattr(services,'LLMClient',forbidden)
     at=AppTest.from_file(str(ROOT/'src/app.py'),default_timeout=30).run()
     at.sidebar.radio[0].set_value('Benchmark').run()
+    assert not at.error,[e.value for e in at.error]
     at.selectbox(key='benchmark_task').set_value('config').run()
     at.radio(key='benchmark_scope').set_value('Special cases').run()
     assert not at.exception

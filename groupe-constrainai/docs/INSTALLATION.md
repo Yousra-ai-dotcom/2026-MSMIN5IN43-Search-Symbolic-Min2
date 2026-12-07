@@ -111,3 +111,24 @@ LLM_BASE_URL=http://127.0.0.1:8080/v1 LLM_MODEL=qwen2.5-1.5b-instruct LLM_TEMPER
 - Serveur indisponible : utiliser Expérimentations et Analyse comparative ; aucune connexion au modèle n’est nécessaire.
 - Alias ou contexte différent : vérifier `/v1/models` et `/props` avant toute démonstration générative ; ne pas présenter cette dernière comme une reproduction historique.
 - Les menus internes de Jupyter/Streamlit peuvent dépendre de leur propre langue .
+
+
+## Portabilité Windows — correction complémentaire du 7 décembre 2026
+
+Les chemins des inventaires sont désormais construits en représentation relative POSIX (`as_posix()`), identique sur les trois systèmes. Les fichiers sont toujours hachés sur leurs octets bruts ; les empreintes historiques restent inchangées. Les lecteurs applicatifs et exports concernés indiquent explicitement UTF-8. Les attributs Git locaux au groupe empêchent la conversion des preuves/données/versions de prompts et imposent LF aux sources actives référencées. Aucun `git add --renormalize` n’est nécessaire ni exécuté.
+
+Sous PowerShell, depuis le dossier du groupe, les commandes de consultation sont :
+
+```powershell
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m src.benchmark
+.\.venv\Scripts\python.exe -m src.benchmark --history
+.\.venv\Scripts\python.exe -m streamlit run src/app.py --server.address 127.0.0.1 --server.port 8501
+```
+
+L’activation PowerShell n’est pas obligatoire : l’appel explicite de l’interpréteur évite de changer la politique d’exécution du système. Les commandes Bash de compilation et d’expérimentation précédentes ne sont pas des commandes PowerShell. Pour compiler llama.cpp sous Windows, suivre les instructions Windows de la documentation officielle déjà citée ; aucune compilation Windows n’a été réalisée dans cette session.
+
+Un ancien clone dont les fichiers protégés auraient déjà été convertis en CRLF doit retrouver les octets originaux du dépôt avant validation. Ne pas modifier les inventaires, supprimer le contrôle SHA-256 ou normaliser les fichiers au moment du hachage pour masquer un échec. La correction est vérifiée sur macOS, avec chemins Windows et encodage CP1252 simulés ; elle ne constitue pas encore une exécution native Windows. Voir [le rapport](../reports/CORRECTIONS_PORTABILITE.md).

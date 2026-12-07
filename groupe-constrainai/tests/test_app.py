@@ -21,6 +21,7 @@ def app(monkeypatch):
 def go(app,page):
     app.sidebar.radio[0].set_value(page).run()
     assert not app.exception,[e.message for e in app.exception]
+    assert not app.error,[e.value for e in app.error]
     from src.ui.french import PAGE_LABELS
     expected='ConstrainAI' if page=='Overview' else PAGE_LABELS[page]
     assert any(h.value==expected for h in app.title)

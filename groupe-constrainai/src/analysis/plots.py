@@ -26,7 +26,7 @@ def save(fig, folder, name):
         fig.savefig(folder/f'{name}.{suffix}', bbox_inches='tight', metadata={'Creator':'ConstrainAI — analyse hors ligne'})
         if suffix == 'svg':
             path = folder / f'{name}.svg'
-            path.write_text('\n'.join(line.rstrip() for line in path.read_text().splitlines()) + '\n')
+            path.write_text('\n'.join(line.rstrip() for line in path.read_text(encoding='utf-8').splitlines()) + '\n', encoding='utf-8')
     return fig
 
 

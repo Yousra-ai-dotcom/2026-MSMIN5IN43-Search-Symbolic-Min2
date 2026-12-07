@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def check(recognizer, converter):
     schema_path = ROOT / "data/product_schema.json"
-    schema = json.loads(schema_path.read_text())
-    cases = json.loads((ROOT / "data/json_cases.json").read_text())
+    schema = json.loads(schema_path.read_text(encoding='utf-8'))
+    cases = json.loads((ROOT / "data/json_cases.json").read_text(encoding='utf-8'))
     converted = subprocess.run([converter, str(schema_path)], text=True, capture_output=True,
                                check=True, timeout=30)
     fixtures = [(c["case_id"], c["expected"]) for c in cases]

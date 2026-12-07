@@ -147,7 +147,7 @@ def main():
     parser.add_argument('--suite', choices=('smoke', 'full'), default='smoke')
     parser.add_argument('--output-dir', type=Path, help='New directory inside results/; never overwritten')
     args = parser.parse_args()
-    rows = json.loads((ROOT / 'data/dsl_cases.json').read_text())
+    rows = json.loads((ROOT / 'data/dsl_cases.json').read_text(encoding='utf-8'))
     cases = select_cases(rows, args.suite)
     planned = len(cases) * len(METHODS)
     config = LLMConfig.from_env()
@@ -178,13 +178,13 @@ def main():
             'client_latency_sum_ms': 'Sum of per-attempt LLMClient.generate latency, including HTTP and response processing',
         },
     }
-    (folder / 'prompt_template.txt').write_text(build_prompt(replace(cases[0], prompt='', expected=None, context={})))
-    (folder / 'runner_source.py').write_text(Path(__file__).read_text())
-    (folder / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+    (folder / 'prompt_template.txt').write_text(build_prompt(replace(cases[0], prompt='', expected=None, context={})), encoding='utf-8')
+    (folder / 'runner_source.py').write_text(Path(__file__).read_text(encoding='utf-8'), encoding='utf-8')
+    (folder / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     client = RecordingClient(LLMClient(config))
     engine = GenerationEngine(client=client, max_attempts=3)
     pending = []
-    with (folder / 'generations.jsonl').open('x') as stream:
+    with (folder / 'generations.jsonl').open('x', encoding='utf-8') as stream:
         for index, case in enumerate(cases):
             # Neither the engine nor its validator receives the reference data.
             generation_case = replace(case, expected=None, context={})
@@ -232,7 +232,7 @@ def main():
         'group_summaries': {name: summarize(group) for name, group in groups.items() if group},
         'runs': evaluated,
     }
-    (folder / 'evaluations.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    (folder / 'evaluations.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('RESULTS:', folder, flush=True)
     print(json.dumps(report['summary'], ensure_ascii=False, indent=2), flush=True)
 

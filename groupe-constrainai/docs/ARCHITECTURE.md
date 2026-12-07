@@ -103,7 +103,7 @@ Le moteur traite indisponibilité, délais et erreurs de génération. Les tests
 - Tests pytest exécutables et résultats de benchmark.
 - Notebook Jupyter avec analyse et visualisations comparatives.
 - Démonstration fonctionnelle et README complet.
-- Instructions reproductibles d’installation et d’exécution ; slides finales encore à préparer séparément.
+- Instructions reproductibles d’installation et d’exécution ; présentation finale disponible dans `slides/ConstrainAI_Presentation.pdf`.
 
 ## 10. Reproductibilité et sécurité
 
@@ -118,3 +118,5 @@ Prévoir un plan B si le modèle ou un service manque. Toute démonstration simu
 - Documentations llama.cpp/GBNF, JSON Schema, Lark et Z3.
 
 L’inventaire bibliographique complet est dans [REFERENCES.md](REFERENCES.md). Le seul correctif actif du client LLM pendant la finalisation concerne les valeurs de configuration vides ; il ne modifie ni les paramètres explicites ni les archives.
+
+La correction complémentaire de portabilité est décrite dans [CORRECTIONS_PORTABILITE.md](../reports/CORRECTIONS_PORTABILITE.md) : clés POSIX, UTF-8 explicite et conservation des octets scientifiques. La PR professeur nº 4 a été fusionnée ; aucune métrique ni méthode scientifique ne change.

@@ -52,14 +52,14 @@ def export_analysis(experiments, output):
         raise ValueError('Analysis exports must stay outside results/.')
     output.mkdir(parents=True, exist_ok=False)
     rows = records_of(experiments); bundle = analysis_bundle(experiments)
-    (output/'analysis.json').write_text(json.dumps(bundle,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
-    (output/'records.jsonl').write_text(''.join(json.dumps(r,ensure_ascii=False,allow_nan=False)+'\n' for r in rows))
+    (output/'analysis.json').write_text(json.dumps(bundle,ensure_ascii=False,indent=2,allow_nan=False)+'\n', encoding='utf-8')
+    (output/'records.jsonl').write_text(''.join(json.dumps(r,ensure_ascii=False,allow_nan=False)+'\n' for r in rows), encoding='utf-8')
     _csv(output/'summary.csv', bundle['summary'])
     _csv(output/'evaluations.csv', [{k:v for k,v in r.items() if k != 'archive_record'} for r in rows])
     special = [r for r in rows if not r['primary']]
-    (output/'special_cases.json').write_text(json.dumps(special,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+    (output/'special_cases.json').write_text(json.dumps(special,ensure_ascii=False,indent=2,allow_nan=False)+'\n', encoding='utf-8')
     hashes = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(output.iterdir())}
-    (output/'export_checksums.json').write_text(json.dumps(hashes,indent=2)+'\n')
+    (output/'export_checksums.json').write_text(json.dumps(hashes,indent=2)+'\n', encoding='utf-8')
     return bundle
 
 

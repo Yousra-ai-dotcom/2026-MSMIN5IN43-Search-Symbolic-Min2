@@ -186,3 +186,8 @@ ordre, charge non contrôlés). M2 et M3 sont techniquement proches puisque le s
 peut être converti en grammaire. Un objet valide ne garantit pas la fidélité.
 Les recommandations T1 V3 / T2 V3 / T3 V1 restent celles déjà décidées ; aucun
 nouveau prompt, nouveau score de référence ou nouvelle expérience n'a été créé.
+
+
+## Correction de portabilité après retour du professeur
+
+`load_experiment` construit les clés d’inventaire par `relative_to(folder).as_posix()` et réutilise le dictionnaire vérifié pour la provenance. Auparavant, `str(relative_path)` utilisait des antislashs sous Windows. La comparaison stricte, les fichiers attendus et les SHA-256 ne changent pas : un fichier absent, ajouté ou modifié reste refusé. Les exports JSON/JSONL sont explicitement UTF-8. Le [rapport complémentaire](../reports/CORRECTIONS_PORTABILITE.md) détaille les régressions, l’erreur secondaire du widget `benchmark_task` et les plateformes réellement testées. Aucune campagne historique n’est rejouée.

@@ -44,7 +44,7 @@ def suite(tmp_path, fake=None, kind="smoke"):
     folder = tmp_path / kind
     live.run_suite(kind, fake or SimulatedClient(), LLMConfig(), folder,
                    {"kind": "simulated_no_real_generation"})
-    report = json.loads((folder / "evaluations.json").read_text())
+    report = json.loads((folder / "evaluations.json").read_text(encoding='utf-8'))
     return folder, report
 
 
@@ -145,7 +145,7 @@ def test_shared_recording_audits_rotation_and_exact_requests(tmp_path):
         assert r["measurement_audit"]["all_passed"]
         assert r["engine_wall_ms"] >= r["generation"]["latency_ms"]
         assert r["attempt_count"] == r["generation"]["attempts"] == 1
-    attempts = [json.loads(line) for line in (folder / "generations.jsonl").read_text().splitlines()]
+    attempts = [json.loads(line) for line in (folder / "generations.jsonl").read_text(encoding='utf-8').splitlines()]
     for a, (prompt, kwargs) in zip(attempts, fake.calls):
         assert a["prompt"] == prompt
         assert a["prompt_sha256"] == hashlib.sha256(prompt.encode()).hexdigest()
@@ -218,9 +218,9 @@ def test_interruption_preserves_completed_retry_attempts(tmp_path):
     folder = tmp_path / "interrupted"
     with pytest.raises(KeyboardInterrupt):
         live.run_suite("smoke", fake, LLMConfig(), folder, {"kind": "simulated"})
-    manifest = json.loads((folder / "manifest.json").read_text())
+    manifest = json.loads((folder / "manifest.json").read_text(encoding='utf-8'))
     assert manifest["status"] == "interrupted" and manifest["completed_runs"] == 3
-    attempts = (folder / "generations.jsonl").read_text().splitlines()
+    attempts = (folder / "generations.jsonl").read_text(encoding='utf-8').splitlines()
     assert len(attempts) == 4
     assert json.loads(attempts[-1])["generation"]["output"] == "{}"
     assert not (folder / "evaluations.json").exists()
@@ -231,13 +231,13 @@ def test_failed_audit_stops_and_keeps_raw_record(monkeypatch, tmp_path):
     folder = tmp_path / "bad_audit"
     with pytest.raises(RuntimeError, match="audit"):
         live.run_suite("smoke", SimulatedClient(), LLMConfig(), folder, {})
-    assert json.loads((folder / "manifest.json").read_text())["status"] == "interrupted"
-    assert len((folder / "operational_runs.jsonl").read_text().splitlines()) == 1
+    assert json.loads((folder / "manifest.json").read_text(encoding='utf-8'))["status"] == "interrupted"
+    assert len((folder / "operational_runs.jsonl").read_text(encoding='utf-8').splitlines()) == 1
 
 
 @pytest.mark.parametrize("problem", ["duplicate_id", "missing_case", "invalid_reference"])
 def test_bad_dataset_rejected_before_generation(monkeypatch, tmp_path, problem):
-    rows = json.loads(live.CASES_PATH.read_text())
+    rows = json.loads(live.CASES_PATH.read_text(encoding='utf-8'))
     if problem == "duplicate_id":
         rows[1]["case_id"] = rows[0]["case_id"]
     elif problem == "missing_case":
@@ -257,7 +257,7 @@ def test_evaluation_error_excluded_from_scores(tmp_path):
     next(c for c in cases if c.case_id == live.SMOKE_CASE_IDS[0]).expected = {}
     folder = tmp_path / "bad_reference"
     live.run_suite("smoke", SimulatedClient(), LLMConfig(), folder, {"kind": "simulated"}, cases)
-    summary = json.loads((folder / "summary.json").read_text())
+    summary = json.loads((folder / "summary.json").read_text(encoding='utf-8'))
     for s in summary.values():
         assert s["evaluation_failures"] == 1 and s["scored_runs"] == 5
         assert s["fully_correct"] == 1

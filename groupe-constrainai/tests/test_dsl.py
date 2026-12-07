@@ -13,7 +13,7 @@ from src.validators.dsl_validator import (
 from src.methods import GenerationEngine
 
 CASES = [Case(**{**row, 'task': TaskType(row['task'])})
-         for row in json.loads((ROOT / 'data/dsl_cases.json').read_text())]
+         for row in json.loads((ROOT / 'data/dsl_cases.json').read_text(encoding='utf-8'))]
 
 
 def make_case(query='FIND laptop WHERE price <= 800', ids=None):
@@ -57,7 +57,7 @@ def test_category_fields(category, field):
 
 def test_precedence_and_no_implicit_stock_filter():
     query = parse_query('FIND laptop WHERE price <= 350 OR ram_gb >= 32 AND stock > 0')
-    catalog = json.loads((ROOT/'data/catalog.json').read_text())
+    catalog = json.loads((ROOT/'data/catalog.json').read_text(encoding='utf-8'))
     assert execute_query(query, catalog) == ['L003','L004','L005']
 
 
@@ -399,7 +399,7 @@ def test_dataset_inventory_and_independent_catalog_oracles():
         ('mouse', lambda p: p['price'] != 25),
         ('mouse', lambda p: p['price'] < 10 or p['price'] > 50),
     ]
-    catalog = json.loads((ROOT/'data/catalog.json').read_text())
+    catalog = json.loads((ROOT/'data/catalog.json').read_text(encoding='utf-8'))
     assert len(catalog) == len({p['id'] for p in catalog}) == 16
     assert len(CASES) == len({c.case_id for c in CASES}) == 30
     assert sum(c.expected.get('unsupported', False) for c in CASES) == 2

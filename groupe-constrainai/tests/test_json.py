@@ -229,7 +229,7 @@ def test_schema_and_all_30_complete_references():
 
 
 def test_exact_value_cases_and_tb_conversion_policy():
-    cases = {item["case_id"]: item for item in json.loads(Path("data/json_cases.json").read_text())}
+    cases = {item["case_id"]: item for item in json.loads(Path("data/json_cases.json").read_text(encoding='utf-8'))}
     assert "exactly 64 GB RAM" in cases["json-05"]["prompt"]
     assert "exactly 900 euros" in cases["json-27"]["prompt"]
     assert "exactly 500 euros" in cases["json-28"]["prompt"]
@@ -310,7 +310,7 @@ def test_validator_configuration_error_is_not_a_model_score(monkeypatch, tmp_pat
 def test_archived_json_prompts_and_experiments(version):
     import hashlib
     from src.run_json_live import ROOT, load_cases
-    metadata = json.loads((ROOT / "docs/prompts/json_versions.json").read_text())
+    metadata = json.loads((ROOT / "docs/prompts/json_versions.json").read_text(encoding='utf-8'))
     entry = metadata["versions"][version]
     source = (ROOT / entry["source"]).read_bytes()
     assert hashlib.sha256(source).hexdigest() == entry["source_sha256"]
@@ -327,7 +327,7 @@ def test_archived_json_prompts_and_experiments(version):
         directory = ROOT / folder
         for name, digest in hashes.items():
             assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
-        rows = [json.loads(line) for line in (directory / "runs.jsonl").read_text().splitlines()]
+        rows = [json.loads(line) for line in (directory / "runs.jsonl").read_text(encoding='utf-8').splitlines()]
         for row in rows:
             assert row["attempts"][0]["prompt"] == builder(cases[row["case_id"]])
 
@@ -341,7 +341,7 @@ def test_extraction_prompt_uses_only_public_request_and_schema(case):
     assert build_prompt(private) == public
     assert build_prompt(replace(case, prompt="Different public request.")) != public
     template = build_prompt(replace(case, prompt="", expected=None, context={}))
-    for row in json.loads((ROOT / "data/json_cases.json").read_text()):
+    for row in json.loads((ROOT / "data/json_cases.json").read_text(encoding='utf-8')):
         assert row["case_id"] not in template and row["prompt"] not in template
     assert "PRIVATE-ANSWER" not in public and "PRIVATE-CONTEXT" not in public
 
