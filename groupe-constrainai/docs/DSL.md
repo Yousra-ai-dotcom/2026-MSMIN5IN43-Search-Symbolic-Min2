@@ -77,7 +77,7 @@ Le dictionnaire de métriques contient :
 mauvaise réponse peut donc avoir `valid=True` et `semantic_valid=False`.
 Une erreur de référence, catalogue ou calcul est isolée dans
 `evaluation_errors`, avec score indisponible, sans modifier la validité ni
-provoquer de retry. Les métriques déjà calculées restent disponibles.
+provoquer de nouvelle tentative. Les métriques déjà calculées restent disponibles.
 
 | Statut | Interprétation |
 |---|---|
@@ -142,7 +142,7 @@ La grammaire n’a pas de réponse de clarification et M2 n’a pas de variante 
 
 La sortie est limitée à 8192 caractères dans le validateur, limite distincte
 de la grammaire. L’équivalence est limitée à 100000 combinaisons ; un dépassement
-signale une évaluation indisponible sans retry. Earley et le produit cartésien
+signale une évaluation indisponible sans nouvelle tentative. Earley et le produit cartésien
 peuvent être coûteux pour de longues requêtes. Les grammaires garantissent la
 forme, pas la bonne sélection des filtres, du type ou des valeurs.
 

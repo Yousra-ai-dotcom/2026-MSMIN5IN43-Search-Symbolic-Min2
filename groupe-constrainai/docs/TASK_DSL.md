@@ -41,7 +41,7 @@ produits de ce type, sans ajouter implicitement de disponibilité.
 
 `validate(output, case) -> ValidationResult` contrôle uniquement la syntaxe
 et les champs applicables. Il ne consulte pas `expected` et constitue le
-callback utilisé par le moteur, notamment pour les retries de M4.
+callback utilisé par le moteur, notamment pour les nouvelles tentatives de M4.
 
 `evaluate(output, case)` intervient après génération. Il exécute la requête
 sans `eval` ni `exec`, compare les produits et les conditions aux références,
@@ -87,7 +87,7 @@ Les tests doivent couvrir les requêtes sans filtre, chaque comparateur,
 AND/OR et leur priorité, champs et types inconnus ou incompatibles, sorties
 vides ou malformées, contenu dangereux, frontières numériques, résultats vides
 ou multiples, formulations équivalentes et erreurs sémantiques malgré des IDs
-corrects. Ils doivent aussi vérifier l’indépendance des retries vis-à-vis des
+corrects. Ils doivent aussi vérifier l’indépendance des nouvelles tentatives vis-à-vis des
 références, les erreurs de données et les cumuls de mesure.
 
 Les tests simulés et les expériences avec le véritable modèle sont identifiés

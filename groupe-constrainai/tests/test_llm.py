@@ -345,3 +345,31 @@ def test_invalid_content_type(client):
         result = client.generate("Test prompt.")
 
         assert result.error == "Invalid response content."
+
+@pytest.mark.parametrize('value',[None,''])
+def test_empty_or_absent_text_configuration_keeps_historical_defaults(monkeypatch,value):
+    for key in ('LLM_BASE_URL','LLM_MODEL'):
+        if value is None:monkeypatch.delenv(key,raising=False)
+        else:monkeypatch.setenv(key,value)
+    config=LLMConfig.from_env()
+    assert config.base_url=='http://127.0.0.1:8080/v1'
+    assert config.model=='qwen2.5-1.5b-instruct'
+
+
+def test_empty_env_example_keeps_all_historical_configuration(monkeypatch):
+    from pathlib import Path
+    from dotenv import dotenv_values
+    example=Path(__file__).resolve().parents[1]/'.env.example'
+    for key,value in dotenv_values(example).items():
+        assert value==''
+        monkeypatch.setenv(key,value)
+    assert LLMConfig.from_env()==LLMConfig()
+
+
+def test_explicit_nonempty_configuration_is_preserved(monkeypatch):
+    values={'LLM_BASE_URL':'http://localhost:8080/v1','LLM_MODEL':'explicit-test-model',
+            'LLM_API_KEY':'example-only','LLM_TIMEOUT':'30','LLM_MAX_TOKENS':'256',
+            'LLM_TEMPERATURE':'0.2','LLM_SEED':'7'}
+    for key,value in values.items():monkeypatch.setenv(key,value)
+    assert LLMConfig.from_env()==LLMConfig(base_url=values['LLM_BASE_URL'],model=values['LLM_MODEL'],
+        api_key='example-only',timeout=30,max_tokens=256,temperature=.2,seed=7)

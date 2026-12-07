@@ -38,14 +38,8 @@ class LLMConfig:
         """Load configuration from environment variables."""
 
         return cls(
-            base_url=os.getenv(
-                "LLM_BASE_URL",
-                "http://127.0.0.1:8080/v1"
-            ),
-            model=os.getenv(
-                "LLM_MODEL",
-                "qwen2.5-1.5b-instruct"
-            ),
+            base_url=os.getenv("LLM_BASE_URL") or "http://127.0.0.1:8080/v1",
+            model=os.getenv("LLM_MODEL") or "qwen2.5-1.5b-instruct",
             api_key=os.getenv("LLM_API_KEY", ""),
             timeout=float(os.getenv("LLM_TIMEOUT") or "120"),
             max_tokens=int(os.getenv("LLM_MAX_TOKENS") or "512"),

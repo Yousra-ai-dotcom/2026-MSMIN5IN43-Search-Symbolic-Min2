@@ -21,9 +21,9 @@ Les formats historiques sont conservés :
 - T1 : manifest, sources exactes, prompts, générations par tentative, résultats
   opérationnels, runs évalués, evaluations.json et summary.json.
 - T2 : manifest, generations.jsonl avec tentatives, evaluations.json ; les séries
-  ultérieures ont aussi template et copie du runner. Le premier Smoke V1 n'avait
+  ultérieures ont aussi gabarit de prompt et copie du runner. Le premier Smoke V1 n'avait
   pas ces deux copies séparées, mais conserve les prompts par tentative.
-- T3 : manifest, template, runner, generations.jsonl, runs.jsonl, summary.json.
+- T3 : manifest, gabarit de prompt, runner, generations.jsonl, runs.jsonl, summary.json.
   Il n'existe pas d'evaluations.json pour ces archives ; le chargeur le sait.
 
 Les valeurs inconnues restent null. Les sorties simulées des tests ne sont pas

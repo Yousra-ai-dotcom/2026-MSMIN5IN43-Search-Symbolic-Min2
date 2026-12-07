@@ -19,8 +19,8 @@ V1 désigne ici la première expérience réelle T1. Le nom interne du prompt re
 - Dossier : `json_smoke_20261206T124436Z` ; début UTC `2026-12-06T12:44:36.866482+00:00`, fin UTC `2026-12-06T12:45:11.977198+00:00`.
 - Branche `feat/json`, base `f470810bbb16bb6b9282e5d7d033146bdf11257b`, corrections de mesure locales non commitées ; sources exactes dans `results/json_smoke_20261206T124436Z/sources/` et empreintes dans `manifest.json`.
 - Modèle annoncé Qwen2.5-1.5B-Instruct Q4_K_M, llama.cpp `b12774-171527522`, contexte annoncé 4096, quatre slots.
-- Température 0, seed 42, 512 tokens, timeout HTTP 120 s, trois tentatives maximum pour M4. MAX_RETRIES=3 fourni à la commande ; .env inchangé.
-- Aucun warm-up ; appels séquentiels, ordre des méthodes tournant par cas. Aucun nettoyage de sortie. Références et contexte retirés des cas moteur ; évaluation après la dernière génération.
+- Température 0, graine 42, 512 tokens, timeout HTTP 120 s, trois tentatives maximum pour M4. MAX_RETRIES=3 fourni à la commande ; .env inchangé.
+- Aucun échauffement ; appels séquentiels, ordre des méthodes tournant par cas. Aucun nettoyage de sortie. Références et contexte retirés des cas moteur ; évaluation après la dernière génération.
 - Prompt initial, 30 cas/références, schéma, grammaire, moteur et tests inchangés avant/après. Aucune archive antérieure modifiée. Aucun Full lancé.
 
 ## Résultats par méthode
@@ -44,13 +44,13 @@ Six cas par méthode ; le score historique porte sur dix champs. Le score compl�
 | Appels LLM / tentatives cumulées | 6 | 6 | 6 | 7 |
 | Cas retentés | 0 | 0 | 0 | 1 |
 | Récupérés opérationnellement | 0 | 0 | 0 | 1 |
-| Échoués après retry | 0 | 0 | 0 | 0 |
-| Erreurs backend | 0 | 0 | 0 | 0 |
+| Échoués après nouvelle tentative | 0 | 0 | 0 | 0 |
+| Erreurs serveur | 0 | 0 | 0 | 0 |
 | Erreurs d’évaluation | 0 | 0 | 0 | 0 |
 
 **Total : 19 977 tokens**, dont 17 743 en entrée et 2 234 en sortie ; **25 appels**. Les 23 sorties finales lisibles respectent le schéma. L’unique rejet syntaxique est json-26 M1. Aucun HTTP error, timeout ou arrêt à la limite des tokens enregistré ; maximum observé de 98 tokens de sortie par appel.
 
-Les durées sont descriptives : M4 a une moyenne légèrement inférieure à M1 malgré un appel de plus. L’ordre, le cache et la charge ne sont pas contrôlés ; ne pas en conclure que le retry accélère la génération. La durée autour du moteur inclut la validation opérationnelle et les retries, mais exclut les écritures et l’évaluation de référence.
+Les durées sont descriptives : M4 a une moyenne légèrement inférieure à M1 malgré un appel de plus. L’ordre, le cache et la charge ne sont pas contrôlés ; ne pas en conclure que le nouvelle tentative accélère la génération. La durée autour du moteur inclut la validation opérationnelle et les nouvelles tentatives, mais exclut les écritures et l’évaluation de référence.
 
 ## Les 24 évaluations par cas
 
@@ -157,7 +157,7 @@ Les premières tentatives M4 sont identiques à M1 sur les six cas. json-26 est 
 
 Le littéral 1TB devient le nombre 1024 : la réponse est désormais conforme au schéma et M4 s’arrête. Six champs restent inventés, donc score 0,4 et aucune réussite complète. Le feedback reste générique et ne contient aucune référence. La politique de séparation fonctionne comme prévu ; elle ne permet pas de corriger les valeurs grâce aux réponses attendues.
 
-M4 récupère **1/1 cas retenté opérationnellement**, sans échec après retry, mais **0/1 sémantiquement**. Il consomme 5 679 tokens contre 4 767 pour M1 (+19,13 %) et sept appels contre six. Les cinq autres cas, conformes au schéma dès la première sortie mais sémantiquement faux, ne déclenchent pas de retry.
+M4 récupère **1/1 cas retenté opérationnellement**, sans échec après nouvelle tentative, mais **0/1 sémantiquement**. Il consomme 5 679 tokens contre 4 767 pour M1 (+19,13 %) et sept appels contre six. Les cinq autres cas, conformes au schéma dès la première sortie mais sémantiquement faux, ne déclenchent pas de nouvelle tentative.
 
 ## Identité des méthodes
 
@@ -193,11 +193,11 @@ V1 est la première version expérimentale réelle T1. Le nom technique du promp
 - Dossier : `json_full_20261206T125308Z`. Début UTC `2026-12-06T12:53:08.635980+00:00`, fin UTC `2026-12-06T12:55:59.343170+00:00`.
 - Branche `feat/json`, base `f470810bbb16bb6b9282e5d7d033146bdf11257b`, corrections de mesure locales non commitées.
 - Qwen2.5-1.5B-Instruct Q4_K_M, llama.cpp `b12774-171527522`, contexte annoncé 4096, quatre slots ; propriétés et paramètres enregistrés identiques au Smoke.
-- Température 0, seed 42, 512 tokens, timeout HTTP 120 s, trois tentatives maximum M4 ; MAX_RETRIES=3 fourni à la commande, .env inchangé.
-- Trente cas d’origine, quatre méthodes, appels séquentiels, ordre tournant, aucun warm-up. Aucun nettoyage de sortie. Références et contexte retirés du cas moteur ; évaluation après toutes les générations.
+- Température 0, graine 42, 512 tokens, timeout HTTP 120 s, trois tentatives maximum M4 ; MAX_RETRIES=3 fourni à la commande, .env inchangé.
+- Trente cas d’origine, quatre méthodes, appels séquentiels, ordre tournant, aucun échauffement. Aucun nettoyage de sortie. Références et contexte retirés du cas moteur ; évaluation après toutes les générations.
 - Onze empreintes sources identiques au Smoke V1 et aux copies archivées sous sources/. Les archives antérieures, notamment le Smoke V1 complet, sont inchangées.
 - 120 couples cas/méthode distincts, 121 tentatives brutes cohérentes avec les évaluations, synthèses recalculées identiques, 720 contrôles d’audit réussis. Score historique et score non-null recalculés indépendamment depuis les champs pour les sorties conformes.
-- Aucun échec backend, timeout, arrêt à la limite des tokens ni erreur d’évaluation. Une seule sortie finale illisible : json-26 M1. Les 119 autres sorties respectent le schéma.
+- Aucun échec serveur, timeout, arrêt à la limite des tokens ni erreur d’évaluation. Une seule sortie finale illisible : json-26 M1. Les 119 autres sorties respectent le schéma.
 
 ## Résultats globaux par méthode
 
@@ -220,8 +220,8 @@ Les taux portent sur 30 demandes par méthode. Le score complémentaire est une 
 | Appels LLM / tentatives cumulées | 30 | 30 | 30 | 31 |
 | Cas retentés | 0 | 0 | 0 | 1 |
 | Récupérés opérationnellement | 0 | 0 | 0 | 1 |
-| Échoués après retry | 0 | 0 | 0 | 0 |
-| Erreurs backend | 0 | 0 | 0 | 0 |
+| Échoués après nouvelle tentative | 0 | 0 | 0 | 0 |
+| Erreurs serveur | 0 | 0 | 0 | 0 |
 | Erreurs d’évaluation | 0 | 0 | 0 | 0 |
 
 **Total : 96 376 tokens** (85 095 entrée + 11 281 sortie) et **121 appels**. Ces coûts couvrent toutes les demandes et tentatives. Maximum observé : 114 tokens de sortie par appel, sous la limite 512.
@@ -324,8 +324,8 @@ Les huit valeurs de bord de ces six cas sont conservées par les quatre méthode
 
 Une seule demande est retentée : json-26. La première tentative est le même JSON invalide que M1 (storage_gb: 1TB). La seconde donne un objet conforme avec storage_gb=1024, mais garde prix=500, RAM=8, ports, écran et stock inventés. Elle obtient 0,4 et reste non exacte.
 
-- Cas retentés : 1 ; récupérés opérationnellement : 1 ; échecs opérationnels après retry : 0.
-- Réponses devenues entièrement correctes grâce au retry : **0**.
+- Cas retentés : 1 ; récupérés opérationnellement : 1 ; échecs opérationnels après nouvelle tentative : 0.
+- Réponses devenues entièrement correctes grâce au nouvelle tentative : **0**.
 - Appels : 31 pour M4, contre 30 pour M1 ; tokens : 24 787 contre 23 875 (+3,82 %).
 - La première tentative M4 est identique à M1 sur 30/30 cas. Les 29 autres cas sont conformes au schéma dès le départ mais sémantiquement faux : M4 n’a pas le droit de consulter la référence pour les corriger.
 
@@ -382,17 +382,17 @@ Faits : excellente copie des valeurs fournies sauf une conversion, valeurs limit
 ## Versions, archivage et protocole
 
 - V1 expérimentale : nom technique `json-v3`, source initiale exacte archivée sous docs/prompts/json_v1.py.txt ; Smoke et Full V1 conservés intégralement.
-- V2 expérimentale : nom technique `json-extract-v2`, source et template archivés avant le Smoke sous docs/prompts/json_v2.py.txt et json_v2_template.txt. Correspondances et empreintes : docs/prompts/json_versions.json.
+- V2 expérimentale : nom technique `json-extract-v2`, source et gabarit de prompt archivés avant le Smoke sous docs/prompts/json_v2.py.txt et json_v2_gabarit de prompt.txt. Correspondances et empreintes : docs/prompts/json_versions.json.
 - V2 a été conçue après observation du Smoke et du Full V1. **Comparaison de développement, pas une évaluation indépendante.**
 - Suite V2 : `json_smoke_20261206T130755Z`, début UTC `2026-12-06T13:07:55.498882+00:00`, fin UTC `2026-12-06T13:08:37.332259+00:00` ; 24 évaluations et 34 appels réels.
 - Branche `feat/json`, modèle Qwen2.5-1.5B-Instruct Q4_K_M, llama.cpp b12774-171527522 ; mêmes propriétés serveur enregistrées que V1.
-- Température 0, seed 42, 512 tokens, timeout HTTP 120 s, trois tentatives maximum M4 ; MAX_RETRIES=3 fourni à la commande, .env inchangé.
-- Cas inchangés : json-04, 07, 11, 18, 26, 29 ; ordre tournant des méthodes, aucun warm-up, aucune réparation automatique des sorties.
+- Température 0, graine 42, 512 tokens, timeout HTTP 120 s, trois tentatives maximum M4 ; MAX_RETRIES=3 fourni à la commande, .env inchangé.
+- Cas inchangés : json-04, 07, 11, 18, 26, 29 ; ordre tournant des méthodes, aucun échauffement, aucune réparation automatique des sorties.
 - Parmi les onze sources de mesure, seul le constructeur/version de prompt change. Données/références, schéma, grammaire, validateur et moteur sont identiques à V1 ; aucun fichier T2/T3 ni notebook modifié.
 
 ## Modifications et tests avant génération
 
-V2 remplace la formulation de création de fiche par une extraction de faits, demande null pour les informations absentes, interdit valeurs par défaut/ID/noms/stock inventés, distingue ports et connexion, renforce la conversion publique TB × 1024 et compacte la présentation du même schéma. Aucune solution, phrase de benchmark, ID de cas ou réponse attendue n’est insérée dans le template.
+V2 remplace la formulation de création de fiche par une extraction de faits, demande null pour les informations absentes, interdit valeurs par défaut/ID/noms/stock inventés, distingue ports et connexion, renforce la conversion publique TB × 1024 et compacte la présentation du même schéma. Aucune solution, phrase de benchmark, ID de cas ou réponse attendue n’est insérée dans le gabarit de prompt.
 
 Template : 2408 → 1951 caractères ; tokens des prompts initiaux des six cas : 4230 → 3108. Le schéma canonique envoyé à M2 et le validateur restent inchangés.
 
@@ -418,11 +418,11 @@ Chaque cellule indique **Smoke V1 → Smoke V2**. Six cas par méthode ; score c
 | Appels LLM / tentatives cumulées | 6 → 6 | 6 → 6 | 6 → 6 | 7 → 16 |
 | Cas retentés | 0 → 0 | 0 → 0 | 0 → 0 | 1 → 5 |
 | Récupérés opérationnellement | 0 → 0 | 0 → 0 | 0 → 0 | 1 → 0 |
-| Échoués après retry | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 |
-| Erreurs backend | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| Échoués après nouvelle tentative | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 5 |
+| Erreurs serveur | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
 | Erreurs d’évaluation | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
 
-**Total : 19 977 → 21 368 tokens (+6,96 %), 25 → 34 appels.** Les tokens baissent pour M1/M2/M3 mais augmentent fortement pour M4 à cause des retries. Les durées restent descriptives (ordre, cache, charge non contrôlés).
+**Total : 19 977 → 21 368 tokens (+6,96 %), 25 → 34 appels.** Les tokens baissent pour M1/M2/M3 mais augmentent fortement pour M4 à cause des nouvelles tentatives. Les durées restent descriptives (ordre, cache, charge non contrôlés).
 
 Les 24 audits V2 ont été recalculés : **144 contrôles réussis**. Aucun HTTP error, timeout, arrêt à la limite des tokens ni erreur d’évaluation. Les dix sorties finales non lisibles (cinq M1, cinq M4) sont toutes entourées de balises Markdown. Les 14 sorties finales lisibles respectent le schéma.
 
@@ -557,7 +557,7 @@ V1 récupérait opérationnellement json-26 (1/1 cas retenté) sans exactitude c
 
 Voir [manifest.json](../results/json_smoke_20261206T130755Z/manifest.json), [analysis_audit.json](../results/json_smoke_20261206T130755Z/analysis_audit.json), [comparison_v1_v2.json](../results/json_smoke_20261206T130755Z/comparison_v1_v2.json), [runs.jsonl](../results/json_smoke_20261206T130755Z/runs.jsonl) et [generations.jsonl](../results/json_smoke_20261206T130755Z/generations.jsonl). Les 34 tentatives, prompts exacts, usages et agrégats concordent. Les sources copiées reproduisent le prompt figé et seul son fichier diffère de V1 parmi les onze sources mesurées.
 
-Les sources V1 et V2, templates et métadonnées sont également conservés dans docs/prompts/. V1 Smoke/Full restent intacts. Aucun fichier de données, schéma, grammaire, validateur, moteur, T2/T3 ou notebook n’a changé. .env intact ; aucune sortie corrigée automatiquement.
+Les sources V1 et V2, gabarits de prompt et métadonnées sont également conservés dans docs/prompts/. V1 Smoke/Full restent intacts. Aucun fichier de données, schéma, grammaire, validateur, moteur, T2/T3 ou notebook n’a changé. .env intact ; aucune sortie corrigée automatiquement.
 
 Plusieurs éléments du prompt changent ensemble (formulation d’extraction, règles et schéma compact) : la série ne permet pas d’attribuer causalement les gains ou régressions à une seule phrase. Un modèle, une graine, six cas connus ; comparaisons de développement après observation de V1, sans évaluation indépendante.
 
@@ -576,11 +576,11 @@ Conserver V2 telle qu’évaluée, sans nettoyage, sélection des seules sorties
 
 V3 (`json-extract-v3`) est une dernière itération de développement conçue après observation du Smoke/Full V1 et du Smoke V2. Cette comparaison n'est pas une évaluation indépendante. Aucun Full V2 ou V3 exécuté. V3 reste le prompt actif expérimental ; la recommandation finale demande validation avant tout Full.
 
-Le prompt commun conserve le schéma canonique compact, la conversion publique 1 TB = 1024 GB, les faits explicites et la distinction ports/connexion. Il précise que catégorie et nom sont différents, interdit les identifiants/noms/defaults inventés et demande un vrai null. La dernière consigne après la demande exige un objet JSON brut, sans préfixe, explication, Markdown ou backticks. Aucun exemple de réponse, identifiant de cas ni référence privée n'est inclus. Longueurs des templates : V1 2408, V2 1951, V3 1986 caractères (schéma inclus). V3 n'est donc pas plus court que V2, mais reste plus court que V1 ; aucun ajout de procédure longue.
+Le prompt commun conserve le schéma canonique compact, la conversion publique 1 TB = 1024 GB, les faits explicites et la distinction ports/connexion. Il précise que catégorie et nom sont différents, interdit les identifiants/noms/defaults inventés et demande un vrai null. La dernière consigne après la demande exige un objet JSON brut, sans préfixe, explication, Markdown ou backticks. Aucun exemple de réponse, identifiant de cas ni référence privée n'est inclus. Longueurs des gabarits de prompt : V1 2408, V2 1951, V3 1986 caractères (schéma inclus). V3 n'est donc pas plus court que V2, mais reste plus court que V1 ; aucun ajout de procédure longue.
 
-Archives : V1 Smoke `json_smoke_20261206T124436Z`, V1 Full `json_full_20261206T125308Z`, V2 Smoke `json_smoke_20261206T130755Z`, V3 Smoke `json_smoke_20261206T132000Z`. Sources/templates exacts et empreintes : `docs/prompts/json_versions.json` et six fichiers V1/V2/V3 associés. Les archives antérieures sont intégralement conservées.
+Archives : V1 Smoke `json_smoke_20261206T124436Z`, V1 Full `json_full_20261206T125308Z`, V2 Smoke `json_smoke_20261206T130755Z`, V3 Smoke `json_smoke_20261206T132000Z`. Sources/gabarits de prompt exacts et empreintes : `docs/prompts/json_versions.json` et six fichiers V1/V2/V3 associés. Les archives antérieures sont intégralement conservées.
 
-Six cas identiques : json-04, 07, 11, 18, 26, 29 ; quatre méthodes ; 24 évaluations. Qwen2.5-1.5B-Instruct Q4_K_M (`qwen2.5-1.5b-instruct`), llama.cpp b12774-171527522, contexte 4096 ; température 0, seed 42, 512 tokens, timeout 120 s, trois tentatives maximum M4. `.env` inchangé. Pas de warm-up ; ordre tournant des méthodes, appels séquentiels. Aucun nettoyage automatique. Préflight et métadonnées conservés dans le manifest. Les sources communes, validateur, schéma, grammaire, données et références sont inchangés.
+Six cas identiques : json-04, 07, 11, 18, 26, 29 ; quatre méthodes ; 24 évaluations. Qwen2.5-1.5B-Instruct Q4_K_M (`qwen2.5-1.5b-instruct`), llama.cpp b12774-171527522, contexte 4096 ; température 0, graine 42, 512 tokens, délai 120 s, trois tentatives maximum M4. `.env` inchangé. Pas de échauffement ; ordre tournant des méthodes, appels séquentiels. Aucun nettoyage automatique. Préflight et métadonnées conservés dans le manifest. Les sources communes, validateur, schéma, grammaire, données et références sont inchangés.
 
 ## Mesures comparées par méthode
 
@@ -616,9 +616,9 @@ Syntaxe, schéma et validité opérationnelle sont identiques dans chaque cellul
 |V3|M3|3174 / 462 / 3636|1155.77|1146.72|6|0 / 0 / 0|
 |V3|M4|3174 / 463 / 3637|1171.85|1171.81|6|0 / 0 / 0|
 
-Les tokens et latences incluent toutes les tentatives. Latence murale autour du moteur, hors écritures et évaluation sémantique ; M4 inclut ses validations opérationnelles. Zéro erreur backend ou d'évaluation dans les trois Smoke. Audits de mesure réussis 24/24 pour chaque version, 144 contrôles chacun. Totaux tokens : V1 19 977, V2 21 368, V3 14 547 ; appels 25, 34, 24. Ces différences sont observées, sans mesure répétée ni intervalle d'incertitude. Cache serveur, ordre et temps de calcul empêchent une attribution causale de la latence au seul prompt.
+Les tokens et latences incluent toutes les tentatives. Latence murale autour du moteur, hors écritures et évaluation sémantique ; M4 inclut ses validations opérationnelles. Zéro erreur serveur ou d'évaluation dans les trois Smoke. Audits de mesure réussis 24/24 pour chaque version, 144 contrôles chacun. Totaux tokens : V1 19 977, V2 21 368, V3 14 547 ; appels 25, 34, 24. Ces différences sont observées, sans mesure répétée ni intervalle d'incertitude. Cache serveur, ordre et temps de calcul empêchent une attribution causale de la latence au seul prompt.
 
-M4 V1 récupère opérationnellement json-26, mais jamais sémantiquement ; V2 retente cinq cas sans récupération opérationnelle ni sémantique. V3 n'a aucune occasion de retry : zéro retenté, zéro récupéré, zéro échoué. Les hallucinations restent opérationnellement valides ; M4 ne reçoit pas les références et ne peut pas les corriger par son seul critère de validation. Cela ne démontre pas une capacité de récupération sémantique nouvelle.
+M4 V1 récupère opérationnellement json-26, mais jamais sémantiquement ; V2 retente cinq cas sans récupération opérationnelle ni sémantique. V3 n'a aucune occasion de nouvelle tentative : zéro retenté, zéro récupéré, zéro échoué. Les hallucinations restent opérationnellement valides ; M4 ne reçoit pas les références et ne peut pas les corriger par son seul critère de validation. Cela ne démontre pas une capacité de récupération sémantique nouvelle.
 
 ## Hallucinations, couverture et conservation
 
@@ -656,7 +656,7 @@ Scores historiques finaux, dans l'ordre M1 / M2 / M3 / M4 ; 0I signifie sortie i
 |json-26|0I / 0.4 / 0.3 / 0.4|0I / 0.8 / 0.8 / 0I|1.0 / 1.0 / 1.0 / 1.0|dix vrais null, réponse entièrement correcte|
 |json-29|0.7 / 0.7 / 0.7 / 0.7|0.9 / 0.9 / 0.9 / 0.9|0.9 / 0.9 / 0.9 / 0.9|prix zéro, RAM, stockage et ports conservés ; nom inventé|
 
-Les 24 sorties V3 correspondent à six objets identiques après parsing, un par cas, quelle que soit la méthode. Les chaînes brutes diffèrent uniquement pour M3 sur json-04 et json-29 (espaces dans ports) ; les quatre sorties brutes sont identiques pour les quatre autres cas. M4 égale M1 sans retry. Les sorties ne sont ni réécrites ni normalisées dans les archives ; cette comparaison est une analyse après génération.
+Les 24 sorties V3 correspondent à six objets identiques après parsing, un par cas, quelle que soit la méthode. Les chaînes brutes diffèrent uniquement pour M3 sur json-04 et json-29 (espaces dans ports) ; les quatre sorties brutes sont identiques pour les quatre autres cas. M4 égale M1 sans nouvelle tentative. Les sorties ne sont ni réécrites ni normalisées dans les archives ; cette comparaison est une analyse après génération.
 
 Exemples exacts V3 : json-04 contient `"name": "Lenovo ThinkPad X1 Carbon"` et `"connection": "USB-A"`, non fournis. json-18 contient `"category": "mouse"` (préservée), mais aussi `"name": "Wireless Mouse"`, `"ports": ["USB-A"]` et `"connection": "USB-A"` non fournis. json-29 contient `"price": 0` et `"name": "Custom Laptop"` (inventé). Les sorties intégrales sont dans `runs.jsonl` et `generations.jsonl`, prompts exacts dans `prompts.jsonl` et chaque tentative.
 
@@ -664,7 +664,7 @@ V1 json-04 utilisait 1000 au lieu de 1024 ; V2/V3 corrigent cette conversion sur
 
 ## Vérification, reproductibilité et limites
 
-Avant la génération : **249 tests Python réussis en 5,00 s**. Les tests conservent les vérifications utiles et ajoutent V3 à la vérification des sources/templates archivés, des empreintes et de la reconstruction des prompts. Les annotations privées expected/context et identifiants n'affectent pas le prompt. Le moteur reçoit des cas assainis ; l'évaluation de référence a lieu après toutes les générations.
+Avant la génération : **249 tests Python réussis en 5,00 s**. Les tests conservent les vérifications utiles et ajoutent V3 à la vérification des sources/gabarits de prompt archivés, des empreintes et de la reconstruction des prompts. Les annotations privées expected/context et identifiants n'affectent pas le prompt. Le moteur reçoit des cas assainis ; l'évaluation de référence a lieu après toutes les générations.
 
 Après la génération : 24 lignes évaluées et opérationnelles, 24 générations brutes et tentatives ; 24 couples cas/méthode uniques ; 144/144 contrôles de mesure recalculés. Agrégats recalculés identiques ; onze copies de sources identiques aux empreintes et aux fichiers courants, prompts initiaux reconstruits exactement. Les 138 fichiers protégés par le relevé préalable (dont toutes les archives antérieures, données, moteur, validateur, T2/T3 et .env) sont inchangés. `analysis_audit.json` conserve les empreintes des 19 fichiers de mesure ainsi que celle de `comparison_v1_v2_v3.json`. La table versions conserve ensuite toutes les empreintes de cette nouvelle archive, rapport compris.
 
@@ -678,7 +678,7 @@ LLM_TEMPERATURE=0 LLM_SEED=42 LLM_MAX_TOKENS=512 LLM_TIMEOUT=120 MAX_RETRIES=3 \
 
 ## Recommandation proposée
 
-**Retenir V3 comme candidat final T1**, sous réserve de validation et d'une éventuelle évaluation Full autorisée. Sur le même Smoke, il restaure la syntaxe de M1/M4, réduit fortement les hallucinations face à V1, conserve tous les faits fournis, corrige la conversion TB, apporte une réponse entière à chaque méthode et évite les retries inutiles de V2. Il ne favorise pas seulement M2/M3 : les quatre méthodes atteignent les mêmes métriques sémantiques. Le coût total observé est inférieur.
+**Retenir V3 comme candidat final T1**, sous réserve de validation et d'une éventuelle évaluation Full autorisée. Sur le même Smoke, il restaure la syntaxe de M1/M4, réduit fortement les hallucinations face à V1, conserve tous les faits fournis, corrige la conversion TB, apporte une réponse entière à chaque méthode et évite les nouvelles tentatives inutiles de V2. Il ne favorise pas seulement M2/M3 : les quatre méthodes atteignent les mêmes métriques sémantiques. Le coût total observé est inférieur.
 
 Le compromis reste explicite : V2 M2/M3 hallucine légèrement moins (9 contre 10 champs), V3 n'améliore pas leur score historique (83,33 %) et sa seule réponse entière est le cas sans information. Aucun cas renseigné n'est entièrement correct. Les noms et les connecteurs restent une faiblesse majeure ; la hausse du score renseigné ne prouve pas une extraction parfaite. V1 demeure la seule version évaluée en Full, avec zéro réponse entière sur 120. Il serait injustifié d'annoncer V3 meilleure sur la tâche complète avant un Full autorisé. Aucune V4 préparée, aucun Full supplémentaire lancé, aucune publication Git réalisée.
 
@@ -691,9 +691,9 @@ Le compromis reste explicite : V2 M2/M3 hallucine légèrement moins (9 contre 1
 
 Prompt final retenu : V3 (`json-extract-v3`), strictement identique au Smoke V3. V1 (`json-v3`) et V2 (`json-extract-v2`) sont archivés exactement. V3 a été conçue après observation du Smoke/Full V1 et du Smoke V2 : toutes les comparaisons sont des expériences de développement, non une évaluation indépendante. Les 24 cas complémentaires au Smoke ont notamment déjà été observés dans le Full V1. Aucune V4 préparée.
 
-Full V3 : `json_full_20261206T133044Z`, 30 cas x quatre méthodes = 120 évaluations. Même modèle Qwen2.5-1.5B-Instruct Q4_K_M, alias qwen2.5-1.5b-instruct, llama.cpp b12774-171527522, contexte 4096. Température 0, seed 42, 512 tokens, timeout 120 secondes, trois tentatives maximum M4 (MAX_RETRIES=3 par processus, .env inchangé). Pas de warm-up, appels séquentiels, ordre des méthodes tournant par cas. Aucune modification du moteur, validateur, schéma, grammaire, données ou références. Aucun nettoyage des sorties.
+Full V3 : `json_full_20261206T133044Z`, 30 cas x quatre méthodes = 120 évaluations. Même modèle Qwen2.5-1.5B-Instruct Q4_K_M, alias qwen2.5-1.5b-instruct, llama.cpp b12774-171527522, contexte 4096. Température 0, graine 42, 512 tokens, délai 120 secondes, trois tentatives maximum M4 (MAX_RETRIES=3 par processus, .env inchangé). Pas de échauffement, appels séquentiels, ordre des méthodes tournant par cas. Aucune modification du moteur, validateur, schéma, grammaire, données ou références. Aucun nettoyage des sorties.
 
-Le validateur opérationnel utilise uniquement syntaxe et schéma, sans accès aux réponses attendues. Le moteur reçoit expected=None et context vide ; le prompt dépend seulement de la demande publique et du schéma. Les scores de référence sont calculés après toutes les générations. Les prompts exacts de chaque tentative, sorties brutes, copies de onze sources, versions disponibles, paramètres et empreintes sont archivés. Les tests simulent aussi les erreurs et retries ; les réponses en erreur ne peuvent pas réussir.
+Le validateur opérationnel utilise uniquement syntaxe et schéma, sans accès aux réponses attendues. Le moteur reçoit expected=None et context vide ; le prompt dépend seulement de la demande publique et du schéma. Les scores de référence sont calculés après toutes les générations. Les prompts exacts de chaque tentative, sorties brutes, copies de onze sources, versions disponibles, paramètres et empreintes sont archivés. Les tests simulent aussi les erreurs et nouvelles tentatives ; les réponses en erreur ne peuvent pas réussir.
 
 ## Comparaison complète
 
@@ -721,7 +721,7 @@ Scores historiques sur dix champs, sorties invalides à zéro ; score renseigné
 |V3|M3|15788 / 2390 / 18178|1947.24|1936.36|30|0 / 0 / 0|
 |V3|M4|21451 / 3142 / 24593|2616.36|2616.31|39|5 / 1 / 4|
 
-Tokens et latences incluent toutes les tentatives. Latence murale autour du moteur, hors écritures et évaluation sémantique ; M4 inclut les validations et retries. Les latences ne sont pas un effet causal établi du prompt : absence de répétitions, cache, ordre et charge serveur. Les paramètres sont identiques, les réponses peuvent néanmoins différer selon contraintes de décodage et contexte d'exécution.
+Tokens et latences incluent toutes les tentatives. Latence murale autour du moteur, hors écritures et évaluation sémantique ; M4 inclut les validations et nouvelles tentatives. Les latences ne sont pas un effet causal établi du prompt : absence de répétitions, cache, ordre et charge serveur. Les paramètres sont identiques, les réponses peuvent néanmoins différer selon contraintes de décodage et contexte d'exécution.
 
 ## Hallucinations et faits fournis
 
@@ -848,7 +848,7 @@ M2/M3 ont chacun 54 hallucinations : 26 noms, 17 ports, cinq connexions, quatre 
 
 V3 réduit les hallucinations à couverture complète M2/M3 de 158/205 et 159/205 (V1) à 54/205 (26,34 %). Mais le score renseigné macro passe de 99,31 % à 98,85 % : l'ancienne erreur de conversion disparaît et une catégorie est perdue. M1 et M4 ont respectivement 44/172 et 53/179 champs null hallucinés sur leurs seuls objets valides ; ces taux ne doivent pas être comparés sans leur couverture à 205. M2/M3 ne produisent que deux réponses entières : json-19, qui est renseigné, et json-26, qui ne fournit aucun fait. M1/M4 ne réussissent entièrement que json-26. Une seule sortie tout-null par méthode, justifiée sur json-26, sans effondrement général vers tout-null.
 
-Les quatre objets parsés sont identiques sur 24/30 cas Full V3, contre 21/30 V1. Les quatre cas fenced empêchent une comparaison complète ; json-27 a trois objets valides avec différences de contenu (dont écran 13 M2/M3 versus 14 M4) ; json-28 est valide pour les quatre mais M4 invente davantage (`"name": "Acer Aspire 5"`, écran 19, connexion USB-A, stock 100). Ce dernier cas n'a pas de retry. Seed et température identiques ne garantissent donc pas ici une identité entre appels ; aucun mécanisme précis de cette variabilité n'est établi par les archives. M2/M3 restent à comparer indépendamment des quatre méthodes dans le JSON d'analyse. Aucun lissage ni vote n'est appliqué.
+Les quatre objets parsés sont identiques sur 24/30 cas Full V3, contre 21/30 V1. Les quatre cas fenced empêchent une comparaison complète ; json-27 a trois objets valides avec différences de contenu (dont écran 13 M2/M3 versus 14 M4) ; json-28 est valide pour les quatre mais M4 invente davantage (`"name": "Acer Aspire 5"`, écran 19, connexion USB-A, stock 100). Ce dernier cas n'a pas de nouvelle tentative. Seed et température identiques ne garantissent donc pas ici une identité entre appels ; aucun mécanisme précis de cette variabilité n'est établi par les archives. M2/M3 restent à comparer indépendamment des quatre méthodes dans le JSON d'analyse. Aucun lissage ni vote n'est appliqué.
 
 Les 24 cas complémentaires montrent à eux seuls : M1 19/24 conformes, M2/M3 24/24, M4 20/24 ; réponses entières 0,1,1,0. V1 avait 24/24 conformes mais zéro réponse entière dans cette sous-partie. Ce sous-ensemble ne confirme donc pas la syntaxe parfaite du Smoke. Il confirme une réduction des inventions, avec une omission de catégorie et une forte fragilité du format libre. Il n'est pas indépendant : ses résultats V1 ont participé au développement de V3.
 
@@ -862,7 +862,7 @@ La génération contrainte garantit certaines propriétés de forme, pas la prov
 
 ## Tests et audits finaux
 
-Avant Full : 249 tests réussis en 5,17 s. Après Full : 249 tests réussis en 13,22 s. Les 120 évaluations ont été recalculées depuis les sorties opérationnelles ; les agrégats, prompts exacts, empreintes par tentative et sorties plates concordent. 120 audits / 720 contrôles réussis. Zéro erreur backend ou d'évaluation. 129 appels et générations archivés. Les onze copies de sources correspondent aux fichiers actifs et au manifest. Le prompt V3 est identique à sa source archivée avant Smoke ; les 164 fichiers du relevé préalable (anciennes expériences, sources, tests, données, versions de prompts, .env) sont inchangés. Aucun moteur, validateur, T2/T3, notebook ou interface modifié dans cette phase.
+Avant Full : 249 tests réussis en 5,17 s. Après Full : 249 tests réussis en 13,22 s. Les 120 évaluations ont été recalculées depuis les sorties opérationnelles ; les agrégats, prompts exacts, empreintes par tentative et sorties plates concordent. 120 audits / 720 contrôles réussis. Zéro erreur serveur ou d'évaluation. 129 appels et générations archivés. Les onze copies de sources correspondent aux fichiers actifs et au manifest. Le prompt V3 est identique à sa source archivée avant Smoke ; les 164 fichiers du relevé préalable (anciennes expériences, sources, tests, données, versions de prompts, .env) sont inchangés. Aucun moteur, validateur, T2/T3, notebook ou interface modifié dans cette phase.
 
 Commande Full exécutée une seule fois :
 

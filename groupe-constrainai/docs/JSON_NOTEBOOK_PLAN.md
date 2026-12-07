@@ -63,12 +63,12 @@ Ces scores sémantiques ont des définitions différentes : pas de classement co
 comme s'ils mesuraient la même capacité. Graphiques par tâche, légendes explicites.
 Le score T1 peut être élevé grâce aux nombreux nulls ; ne pas le présenter seul.
 
-## 5. Coûts, audits et retries
+## 5. Coûts, audits et nouvelles tentatives
 
 Privilégier engine_wall_ms (durée autour du moteur). Distinguer latence client,
 latence renvoyée par le moteur et durée commune ; ne pas les additionner. M4 inclut
 ses validations et nouvelles tentatives. Présenter tokens entrée/sortie/total,
-appels réels, cas retentés, récupérations opérationnelles et échecs après retry.
+appels réels, cas retentés, récupérations opérationnelles et échecs après nouvelle tentative.
 Une récupération opérationnelle T1/T2 n'est pas forcément sémantiquement correcte.
 
 Conserver les valeurs inconnues, jamais remplacées par zéro. Une visualisation de
@@ -78,7 +78,7 @@ vitesse. Rappeler cache, échauffement, charge et absence de répétitions indé
 ## 6. Tests avant livraison du notebook
 
 Extraire ultérieurement les adaptateurs dans une petite fonction/module d'analyse
-avec fixtures réelles réduites en mémoire : T1, T2, T3, erreur backend, UNKNOWN,
+avec fixtures réelles réduites en mémoire : T1, T2, T3, erreur serveur, UNKNOWN,
 clarification, exigences invalides, source incomplète, doublon et token inconnu.
 
 Vérifier notamment :
@@ -86,7 +86,7 @@ Vérifier notamment :
 - T2 V3 : M1 28/28 opérationnels sur recherches, pas 29/30 tous cas.
 - T3 V1 : M3 8/28 réponses correctes = deux configurations + six refus.
 - La présence du Full T3 V3 ne remplace jamais V1.
-- T1 : erreur backend avec JSON exact non comptée correcte ; JSON invalide score 0.
+- T1 : erreur serveur avec JSON exact non comptée correcte ; JSON invalide score 0.
 - Aucune perte de métrique sémantique par collision avec un semantic_score=None opérationnel.
 - Agrégats recalculés identiques aux exports retenus ; mêmes unités/dénominateurs.
 

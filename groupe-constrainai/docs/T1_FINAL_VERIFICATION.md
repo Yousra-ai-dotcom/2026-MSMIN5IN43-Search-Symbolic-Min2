@@ -7,10 +7,10 @@ Branche feat/json, HEAD f470810bbb16bb6b9282e5d7d033146bdf11257b. Aucune opérat
 - Avant Full V3 : 249 tests, 5,17 s.
 - Après Full V3 : 249 tests, 13,22 s.
 - Après archivage du rapport et ajout du Full à la table des empreintes : 249 tests, 4,91 s (inclut vérification des archives).
-- 120 évaluations, 129 appels/générations, 120 audits et 720 contrôles réussis, zéro erreur backend ou d'évaluation.
+- 120 évaluations, 129 appels/générations, 120 audits et 720 contrôles réussis, zéro erreur serveur ou d'évaluation.
 - Évaluations et agrégats recalculés, prompts exacts et générations par tentative vérifiés ; onze copies de sources identiques aux sources actives.
 - 164 fichiers du relevé préalable inchangés, dont V1/V2/Smoke V3, prompt figé, moteur, validateur, données, T2/T3 et .env. Les cinq séries et les trois versions de prompt restent archivées.
-- M2/M3 donnent les mêmes objets sur 30/30 cas. Les quatre méthodes donnent les mêmes objets sur 24/30. La première sortie M4 égale la sortie brute M1 sur 29/30 ; json-28 diffère sans retry. Aucune explication causale de cette variabilité n'est établie.
+- M2/M3 donnent les mêmes objets sur 30/30 cas. Les quatre méthodes donnent les mêmes objets sur 24/30. La première sortie M4 égale la sortie brute M1 sur 29/30 ; json-28 diffère sans nouvelle tentative. Aucune explication causale de cette variabilité n'est établie.
 - git diff --check réussi ; index vide.
 
 ## Contrôle des éléments proposés
@@ -21,4 +21,4 @@ Aucun fichier de plus de 5 Mio (seuil de revue retenu). Le contrôle est une rec
 
 ## Limites scientifiques et décision
 
-V3 reste figé, final retenu avec résultats négatifs explicites : forte baisse des hallucinations, mais régression syntaxique M1/M4, omission de catégorie et presque aucune réponse entière. M4 récupère des formats, aucune réponse entière via retry dans les cinq expériences. Les cas complémentaires ont déjà été observés en V1 ; aucun jeu indépendant, aucune répétition statistique. Aucune V4 ou autre expérience. Publication et intégration attendent validation. Voir T1_RESULTS.md pour les tableaux complets et les rapports immuables sous results/.
+V3 reste figé, final retenu avec résultats négatifs explicites : forte baisse des hallucinations, mais régression syntaxique M1/M4, omission de catégorie et presque aucune réponse entière. M4 récupère des formats, aucune réponse entière via nouvelle tentative dans les cinq expériences. Les cas complémentaires ont déjà été observés en V1 ; aucun jeu indépendant, aucune répétition statistique. Aucune V4 ou autre expérience. Publication et intégration attendent validation. Voir T1_RESULTS.md pour les tableaux complets et les rapports immuables sous results/.

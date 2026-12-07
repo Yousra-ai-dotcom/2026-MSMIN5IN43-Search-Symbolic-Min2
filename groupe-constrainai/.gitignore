@@ -55,3 +55,10 @@ env/
 
 # Downloaded datasets
 data/downloads/
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Additional local files
+*.sqlite
+*.sqlite3
+*.db

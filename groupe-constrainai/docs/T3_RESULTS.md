@@ -28,7 +28,7 @@ et à son empreinte dans le Full V1 :
 
 Les sources exactes V1/V2/V3 sont conservées dans `docs/prompts/t3_v*.py.txt` ;
 leurs empreintes et les cinq séries sont décrites dans
-[prompts/t3_versions.json](prompts/t3_versions.json). Les templates et requêtes
+[prompts/t3_versions.json](prompts/t3_versions.json). Les gabarits de prompt et requêtes
 réelles d'origine restent dans les archives, sans modification de métadonnées.
 Installation, validation et reproduction isolée : [Z3.md](Z3.md).
 
@@ -45,7 +45,7 @@ intermédiaires y sont historiques. Le prompt final actif est bien V1.
 
 La V2 a été conçue après analyse des résultats Smoke et Full V1. Il s’agit d’une comparaison de développement, pas d’une évaluation indépendante. Les six demandes Smoke sont déjà connues. Le prompt V2 a été fixé avant son unique Smoke et n’a pas été retouché après les résultats.
 
-| Version / série | Dossier | Évaluations | Appels LLM, retries inclus |
+| Version / série | Dossier | Évaluations | Appels LLM, nouvelles tentatives inclus |
 |---|---|---:|---:|
 | V1 / smoke | [t3_smoke_20261205T235155Z](../results/t3_smoke_20261205T235155Z/REPORT.md) | 24 | 34 |
 | V1 / full | [t3_full_20261205T235341Z](../results/t3_full_20261205T235341Z/REPORT.md) | 120 | 168 |
@@ -65,7 +65,7 @@ Même modèle annoncé : Qwen2.5-1.5B-Instruct Q4_K_M (`qwen2.5-1.5b-instruct-q4
 Le prompt est commun aux quatre méthodes. Aucun exemple de configuration attendue, oracle de faisabilité ou témoin Z3 n’est introduit. Aucune modification du moteur partagé M4, de T1/T2, des données, du schéma, de la grammaire ou du validateur Z3. Aucun nettoyage de sortie.
 
 Empreinte SHA-256 du fichier de prompt V2 : `4c8385a44089b6db4ed6decca1e3603faa10b537d50f38aba5951126b2870bbe`.
-Empreinte du template archivé : `86bee677d53655c623b8aa5e95aee6f2185e3e0cedc0ca099c9795e392d7044d`.
+Empreinte du gabarit de prompt archivé : `86bee677d53655c623b8aa5e95aee6f2185e3e0cedc0ca099c9795e392d7044d`.
 
 ## Tests et contrôles
 
@@ -94,7 +94,7 @@ Six cas par méthode : quatre faisables (CFG-001, 002, 003, 005), deux infaisabl
 | Tokens totaux | 5400 → 5999 | 5400 → 5999 | 5434 → 5963 | 15005 → 18873 |
 | Appels LLM | 6 → 6 | 6 → 6 | 6 → 6 | 16 → 18 |
 | Cas retentés | 0 → 0 | 0 → 0 | 0 → 0 | 5 → 6 |
-| Récupérés par retry | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| Récupérés par nouvelle tentative | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
 
 Au total : 31 239 → 36 834 tokens (+17,9 %) et 34 → 36 appels. Pour un passage initial de six cas, le prompt représente 5 237 → 5 711 tokens (+9,1 %). M4 passe de cinq à six cas retentés, sans récupération dans les deux séries.
 
@@ -240,7 +240,7 @@ des résultats V1/V2 ; elle ne constitue pas une évaluation indépendante.
 V3 reprend les règles simples et les deux formats de sortie de V1, remplace le
 catalogue JSON répétitif par des tables compactes avec en-têtes par catégorie,
 et abandonne la longue procédure de V2. Toutes les valeurs utiles sont gardées,
-y compris les stocks nuls. Le template passe de 2572 caractères en V1 à 1448 en
+y compris les stocks nuls. Le gabarit de prompt passe de 2572 caractères en V1 à 1448 en
 V3 (les tokens réels seront ceux enregistrés par le serveur). Même prompt pour
 les quatre méthodes ; aucune réponse attendue ou solution Z3 ajoutée.
 
@@ -255,7 +255,7 @@ Expérience réellement exécutée : [t3_smoke_20261206T002346Z](../results/t3_s
 
 Tests réellement exécutés avant ce Smoke : `.venv/bin/python -m pytest tests -q` — **320 passed in 25.71s**. Le test de conservation des attributs a été adapté pour reconstruire les valeurs à partir des en-têtes et colonnes ; aucune couverture supprimée. Le test d’invariance aux références privées reste actif.
 
-Le prompt V3 est resté fixé après ce Smoke. Son SHA-256 source est `e163b2313a35df9b7e1ad75c9998e1ce78ba636991f7aca4e344b8d38e8311bd` ; celui du template archivé est `bdff0a5054422293303f46207caa4a8716e3085ef9ebf5643edadbfd0239444a`.
+Le prompt V3 est resté fixé après ce Smoke. Son SHA-256 source est `e163b2313a35df9b7e1ad75c9998e1ce78ba636991f7aca4e344b8d38e8311bd` ; celui du gabarit de prompt archivé est `bdff0a5054422293303f46207caa4a8716e3085ef9ebf5643edadbfd0239444a`.
 
 Les 21 fichiers préexistants des trois archives V1/V2 sont inchangés (SHA-256 avant/après), avec leurs prompts et métadonnées. Parmi les dix sources du manifest, seul `src/tasks/config_task.py` change par rapport à V1/V2. Le schéma, les paramètres expérimentaux, les réglages serveur enregistrés et le timeout Z3 sont identiques. Les 24 prompts initiaux sont communs aux méthodes pour chaque cas. Aucun attendu ou témoin Z3 n’est utilisé par le constructeur du prompt.
 
@@ -279,8 +279,8 @@ Chaque cellule suit l’ordre **V1 → V2 → V3**. Quatre demandes faisables et
 | Tokens totaux | 5400 → 5999 → 3923 | 5400 → 5999 → 3923 | 5434 → 5963 → 3923 | 15005 → 18873 → 10963 |
 | Appels LLM / tentatives cumulées | 6 → 6 → 6 | 6 → 6 → 6 | 6 → 6 → 6 | 16 → 18 → 16 |
 | Cas retentés | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 5 → 6 → 5 |
-| Récupérés par retry | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
-| Échecs après retry | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 5 → 6 → 5 |
+| Récupérés par nouvelle tentative | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
+| Échecs après nouvelle tentative | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 5 → 6 → 5 |
 | Erreurs génération / évaluation / UNKNOWN | 0/0/0 → 0/0/0 → 0/0/0 | 0/0/0 → 0/0/0 → 0/0/0 | 0/0/0 → 0/0/0 → 0/0/0 | 0/0/0 → 0/0/0 → 0/0/0 |
 
 Tokens totaux : 31,239 → 36,834 → 22,732, soit V3 −27.2 % par rapport à V1 et −38.3 % par rapport à V2. Appels : 34 → 36 → 34. Pour un passage initial des six cas, les tokens de prompt passent de 5237 à 5711 puis 3737.
@@ -314,7 +314,7 @@ Objet B, CFG-005 et 006 :
 
 Les quatre configurations correctes observées sont donc quatre évaluations du **même cas CFG-002**, pas quatre demandes différentes résolues. V1/V2 n’avaient aucune configuration correcte sur ces six cas. En V1, les seules réponses acceptées étaient des refus justifiés. V3 ne produit aucun refus : le nombre de refus injustifiés à zéro ne signifie pas une meilleure détection de faisabilité.
 
-### Violations métier et retries V3
+### Violations métier et nouvelles tentatives V3
 
 Pour chaque méthode : budget 3/6, stock 2/6, RAM 1/6 ; aucune violation de stockage, écran ou connexion relevée. Comparer les compteurs métier aux versions précédentes avec prudence : les erreurs syntaxiques V1/V2 interrompaient l’analyse avant les contraintes.
 
@@ -346,14 +346,14 @@ Commande réellement exécutée : `.venv/bin/python -m src.check_config_live --s
 - Les 120 audits ont été recalculés à partir des tentatives et concordent ; les synthèses des deux Full ont été recalculées depuis les lignes et sont identiques aux fichiers summary.json.
 - Aucun échec de génération, aucun UNKNOWN. Zéro erreur d’évaluation sur les 112 cas évaluables ; huit erreurs d’évaluation attendues sur les exigences invalides.
 - Modèle et serveur vérifiés avant et après : Qwen2.5-1.5B-Instruct Q4_K_M, llama.cpp b12774-171527522 ; mêmes métadonnées et réglages serveur enregistrés que le Smoke V3.
-- Température 0, seed 42, max_tokens 512, timeout HTTP 120 s, trois tentatives maximum M4, timeout Z3 5000 ms par check. Aucun paramètre changé.
-- Les dix empreintes sources et le template du Full V3 sont identiques à ceux du Smoke V3. Les 120 prompts initiaux correspondent au constructeur avec le seul contexte public ; aucun attendu, tag privé ou témoin Z3 ajouté.
+- Température 0, graine 42, max_tokens 512, timeout HTTP 120 s, trois tentatives maximum M4, timeout Z3 5000 ms par check. Aucun paramètre changé.
+- Les dix empreintes sources et le gabarit de prompt du Full V3 sont identiques à ceux du Smoke V3. Les 120 prompts initiaux correspondent au constructeur avec le seul contexte public ; aucun attendu, tag privé ou témoin Z3 ajouté.
 - Les 24 sorties finales des six cas du Smoke V3 sont identiques à leurs répétitions dans le Full V3 ; ce ne sont pas 24 observations indépendantes supplémentaires.
 - Les 91 fichiers photographiés avant le Full (archives antérieures, code, tests et données) sont inchangés après. Les archives T3 antérieures incluent 28 fichiers. Aucune sortie nettoyée ou remplacée.
 
 Les 320 tests avaient réussi avant le Smoke V3 (25,71 s). Aucun code ni test n’a changé depuis ; ils n’ont pas été relancés pour cette étape, qui ajoute uniquement une expérience et son analyse documentaire. Aucun commit, push, merge ni changement de branche ; branche `feat/config-z3`.
 
-SHA-256 du prompt source figé : `e163b2313a35df9b7e1ad75c9998e1ce78ba636991f7aca4e344b8d38e8311bd`. SHA-256 du template : `bdff0a5054422293303f46207caa4a8716e3085ef9ebf5643edadbfd0239444a`.
+SHA-256 du prompt source figé : `e163b2313a35df9b7e1ad75c9998e1ce78ba636991f7aca4e344b8d38e8311bd`. SHA-256 du gabarit de prompt : `bdff0a5054422293303f46207caa4a8716e3085ef9ebf5643edadbfd0239444a`.
 
 ### Tableau principal : 28 cas évaluables par méthode
 
@@ -377,14 +377,14 @@ Chaque cellule indique **Full V1 → Full V3**. Les coûts et durées de ce tabl
 | Tokens totaux | 25305 → 18487 | 25305 → 18487 | 25435 → 18487 | 68141 → 49905 |
 | Appels LLM / tentatives cumulées | 28 → 28 | 28 → 28 | 28 → 28 | 72 → 72 |
 | Cas retentés | 0 → 0 | 0 → 0 | 0 → 0 | 22 → 22 |
-| Récupérés par retry | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
-| Échecs après retry | 0 → 0 | 0 → 0 | 0 → 0 | 22 → 22 |
+| Récupérés par nouvelle tentative | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| Échecs après nouvelle tentative | 0 → 0 | 0 → 0 | 0 → 0 | 22 → 22 |
 
 La réussite globale signifie configuration correcte OU refus justifié. Les huit réussites V1 de M3 sont deux configurations et six refus ; les six réussites V3 sont toutes des configurations.
 
 Les six demandes faisables réussies par **chaque** méthode V3 sont CFG-002, CFG-007, CFG-008, CFG-011, CFG-026, CFG-027 : **6/18 = 33,33 %**. V1 : M1 0/18, M2 1/18 (CFG-008), M3 2/18 (CFG-008/027), M4 0/18. Les succès de configuration V1 M2/M3 sont conservés dans V3.
 
-Les dix demandes infaisables V3 échouent toutes : aucune réponse no_solution, même après retries. V1 en refusait correctement six avec M1/M3/M4 et sept avec M2. L’absence de refus injustifiés V3 résulte de l’absence totale de refus, pas d’une détection parfaite de faisabilité.
+Les dix demandes infaisables V3 échouent toutes : aucune réponse no_solution, même après nouvelles tentatives. V1 en refusait correctement six avec M1/M3/M4 et sept avec M2. L’absence de refus injustifiés V3 résulte de l’absence totale de refus, pas d’une détection parfaite de faisabilité.
 
 ### Scores selon le type de demande
 
@@ -401,7 +401,7 @@ Le score partiel évalue budget et minima exprimés ; il ne couvre pas directeme
 
 Pour les 112 évaluations principales : **144 186 → 105 366 tokens** (−26,92 %), **156 → 156 appels**. Sur les 120 évaluations, entrées invalides incluses : **154 992 → 113 278 tokens** (−26,91 %), **168 → 168 appels**.
 
-V3 consomme moins de tokens pour chaque méthode mais les durées moyennes observées sont plus élevées que V1 pour chacune. La baisse de tokens ne doit pas être présentée comme une accélération démontrée. Cache, échauffement, charge et sessions serveur ne sont pas contrôlés expérimentalement. La rotation de l’ordre des méthodes est conservée et il n’y a aucun warm-up.
+V3 consomme moins de tokens pour chaque méthode mais les durées moyennes observées sont plus élevées que V1 pour chacune. La baisse de tokens ne doit pas être présentée comme une accélération démontrée. Cache, échauffement, charge et sessions serveur ne sont pas contrôlés expérimentalement. La rotation de l’ordre des méthodes est conservée et il n’y a aucun échauffement.
 
 ### Principales violations Z3
 
@@ -491,7 +491,7 @@ Cette recommandation est un arbitrage empirique, pas une preuve de supériorité
 
 - V2 puis V3 ont été conçues après observation de V1, y compris son Full. Cette comparaison est une phase de développement ; le Full V3 n’est pas une évaluation indépendante ou un test aveugle. Même les 22 cas hors Smoke étaient déjà disponibles et ont pu informer l’analyse V1.
 - Un seul modèle quantifié, une graine, un passage par série, un petit catalogue synthétique de 216 combinaisons et 28 cas évaluables. Les méthodes, séries et répétitions des six cas ne constituent pas des observations indépendantes. Pas de test statistique de généralisation revendiqué.
-- Exigences déjà structurées fournies au modèle : on mesure surtout la sélection sous contraintes, pas l’extraction autonome depuis le français. Aucune réponse attendue ou solution calculée par Z3 n’est transmise.
+- Exigences déjà structurées fournies au modèle : on mesure surtout la sélection sous contraintes, pas l’extraction autonome . Aucune réponse attendue ou solution calculée par Z3 n’est transmise.
 - Compatibilité limitée aux types de ports, sans nombre de ports ni adaptateurs ; une unité par produit. Score partiel distinct de la validité totale ; audits de mesure distincts d’une garantie de qualité.
 - Température et seed sont imposées dans les requêtes ; les valeurs par défaut annoncées par le serveur peuvent différer mais sont surchargées par ces requêtes. Les métadonnées identifient le modèle annoncé et son fichier, sans empreinte cryptographique des poids.
 - Les différences de durée ne sont pas causalement attribuables au prompt en l’absence de contrôle du cache, de l’échauffement et de la charge. Comparaison avec T2 : même moteur et paramètres, mais tâche et score différents.

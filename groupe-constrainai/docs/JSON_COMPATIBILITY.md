@@ -81,7 +81,7 @@ statistique de correction du contenu.
 ## Complément après le premier Smoke réel
 
 Le Smoke V1 a depuis exécuté six requêtes M2 et six requêtes M3 avec le modèle,
-sans erreur HTTP ou backend ; leurs douze sorties sont conformes au schéma.
+sans erreur HTTP ou serveur ; leurs douze sorties sont conformes au schéma.
 Voir [T1_RESULTS.md](T1_RESULTS.md). Cette observation valide le fonctionnement
 sur ces demandes, sans annuler les limites de contraintes constatées hors ligne.
 Le contrôle natif ci-dessus et son rapport restent inchangés.

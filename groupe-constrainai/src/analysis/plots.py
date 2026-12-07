@@ -7,7 +7,7 @@ import pandas as pd
 from .metrics import METHODS
 
 COLORS = {'baseline':'#0072B2', 'structured':'#E69F00', 'grammar':'#009E73', 'post_validation':'#CC79A7'}
-LABELS = {'baseline':'M1 — Libre', 'structured':'M2 — Schéma', 'grammar':'M3 — GBNF', 'post_validation':'M4 — Validation'}
+LABELS = {'baseline':'M1 — Génération par prompt simple', 'structured':'M2 — Sorties structurées', 'grammar':'M3 — Décodage guidé par grammaire', 'post_validation':'M4 — Post-validation et nouvelles tentatives'}
 TASK_LABELS = {'json':'T1 JSON · 30 cas', 'dsl':'T2 DSL · 28 recherches', 'config':'T3 Z3 · 28 évaluables'}
 
 
@@ -23,7 +23,10 @@ def save(fig, folder, name):
     folder.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
     for suffix in ('png','svg'):
-        fig.savefig(folder/f'{name}.{suffix}', bbox_inches='tight', metadata={'Creator':'ConstrainAI offline analysis'})
+        fig.savefig(folder/f'{name}.{suffix}', bbox_inches='tight', metadata={'Creator':'ConstrainAI — analyse hors ligne'})
+        if suffix == 'svg':
+            path = folder / f'{name}.svg'
+            path.write_text('\n'.join(line.rstrip() for line in path.read_text().splitlines()) + '\n')
     return fig
 
 
@@ -40,7 +43,7 @@ def grouped(summary, task, columns, labels, title, ylabel, percent=False, denomi
     ax.set_xticks(x,labels);ax.set_ylabel(ylabel);ax.set_title(title+(f'\n{denominator}' if denominator else ''))
     if percent:ax.set_ylim(0,116)
     ax.grid(axis='y',alpha=.2);ax.set_axisbelow(True)
-    ax.legend(ncol=2,loc='upper center',bbox_to_anchor=(.5,-.13),frameon=False)
+    ax.legend(ncol=2,loc='upper center',bbox_to_anchor=(.5,-.13),frameon=False,fontsize=8)
     return fig
 
 
@@ -71,5 +74,5 @@ def evolution(history_summary, suite):
         ax.set_xticks(range(3),['V1','V2','V3']);ax.set_ylim(-3,105);ax.set_title(task.upper());ax.grid(alpha=.2)
     axes[0].set_ylabel('Réussite stricte propre à la tâche (%)')
     fig.suptitle(('Smoke · six cas par tâche/méthode' if suite=='smoke' else 'Full · T1 n=30, T2/T3 n=28 par méthode')+'\nDéveloppement après observation ; versions sans Full laissées absentes',y=1.08)
-    axes[1].legend(ncol=2,loc='upper center',bbox_to_anchor=(.5,-.15),frameon=False)
+    axes[1].legend(ncol=2,loc='upper center',bbox_to_anchor=(.5,-.15),frameon=False,fontsize=8)
     return fig

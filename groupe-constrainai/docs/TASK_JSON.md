@@ -1,200 +1,104 @@
+# Tâche 1 — Extraction JSON structurée
 
-# Task 1 - Structured JSON Generation
+## 1. Objectif
 
-## 1. Objective
+Transformer une description d’équipement informatique en langage naturel en objet JSON valide respectant un JSON Schema prédéfini. Évaluer si la génération contrainte améliore la validité sans dégrader la qualité sémantique.
 
-Transform a natural language description of computer equipment into a valid JSON object that respects a predefined JSON Schema.
+## 2. Exemple
 
-This task evaluates whether constrained generation improves JSON validity without reducing the semantic quality of the generated content.
+Demande illustrative originale, conservée comme contenu de tâche :
 
-## 2. Example
+> Create a product description for a laptop with 16 GB of RAM, a 512 GB SSD and a price of 799 euros.
 
-User input:
+La sortie attendue est un objet contenant les informations demandées, conforme à `data/product_schema.json`. Les valeurs générées doivent conserver les informations fournies.
 
-"Create a product description for a laptop with 16 GB of RAM, a 512 GB SSD and a price of 799 euros."
+## 3. Fichiers à réaliser
 
-Expected output:
-
-A JSON object containing the requested product information and respecting the schema defined in data/product_schema.json.
-
-The generated values must preserve the information provided by the user.
-
-## 3. Files to implement
-
-| File | Responsibility |
+| Fichier | Responsabilité |
 |---|---|
-| data/product_schema.json | Define the JSON Schema and its constraints. |
-| data/json_cases.json | Create synthetic benchmark cases with expected results. |
-| src/tasks/json_task.py | Implement the task-specific prompt builder. |
-| src/validators/json_validator.py | Implement independent JSON validation and semantic evaluation. |
-| tests/test_json.py | Implement executable unit tests. |
-| notebooks/benchmark_analysis.ipynb | Analyze and visualize the benchmark results of the three tasks. |
+| data/product_schema.json | Définir le schéma et ses contraintes. |
+| data/json_cases.json | Créer les cas synthétiques et leurs références. |
+| src/tasks/json_task.py | Construire le prompt de la tâche. |
+| src/validators/json_validator.py | Validation indépendante et évaluation sémantique. |
+| tests/test_json.py | Tests unitaires exécutables. |
+| notebooks/benchmark_analysis.ipynb | Analyse et visualisation des trois tâches. |
 
 ## 4. JSON Schema
 
-Define a JSON Schema consistent with the shared computer equipment catalog.
+Définir un schéma cohérent avec le catalogue partagé : champs, propriétés obligatoires, types, catégories autorisées, contraintes numériques et propriétés inattendues. Les catégories restent cohérentes avec `data/catalog.json`. Toute modification du catalogue ou des contrats communs doit être discutée avec le groupe.
 
-The schema must specify the expected fields, required properties, data types, allowed categories, numerical constraints and rules for unexpected properties.
+## 5. Jeu de benchmark
 
-Product categories must remain consistent with data/catalog.json.
+Créer environ 30 cas synthétiques, en commençant par un sous-ensemble d’intégration. Inclure descriptions simples ou détaillées, catégories variées, informations manquantes, ambiguïtés et valeurs limites.
+Chaque cas contient un identifiant unique, une demande en langage naturel et une référence compatible avec `src/contracts.py`.
+Les réponses attendues ne sont jamais incluses dans le prompt. Pour les demandes ambiguës ou incomplètes, définir une politique d’évaluation explicite plutôt que laisser inventer des informations.
 
-Do not modify the shared catalog or contracts without discussing the changes with the other team members.
+## 6. Construction du prompt
 
-## 5. Benchmark dataset
-
-Create approximately 30 synthetic test cases, starting with a small subset for initial integration tests.
-
-Include simple product descriptions, detailed descriptions, different product categories, missing information, ambiguous requests and boundary cases.
-
-Each benchmark case must contain a unique identifier, a natural language prompt and an expected result compatible with src/contracts.py.
-
-Expected results must never be included in the generation prompt.
-
-For ambiguous or incomplete requests, define an explicit evaluation policy instead of expecting the model to invent missing information.
-
-## 6. Prompt builder
-
-Implement the following function in src/tasks/json_task.py:
+Dans `src/tasks/json_task.py` :
 
     def build_prompt(case: TestCase) -> str:
 
-The function must construct the task-specific prompt using the information provided by the benchmark case.
+Construire le prompt propre à la tâche à partir des informations publiques du cas. Le moteur commun applique la méthode choisie ; ne pas créer un moteur LLM distinct dans ce module.
 
-The shared generation engine will apply the selected generation method.
+## 7. Validateur indépendant
 
-Do not implement a separate LLM engine inside this module.
-
-## 7. Independent validator
-
-Implement the following function in src/validators/json_validator.py:
+Dans `src/validators/json_validator.py` :
 
     def validate(output: str, case: TestCase) -> ValidationResult:
 
-The validator must independently perform the following operations:
+- Analyser la sortie avec le module Python json et détecter les JSON malformés.
+- Valider l’objet avec jsonschema.
+- Détecter champs obligatoires absents, types incorrects et propriétés interdites.
+- Vérifier les bornes numériques et catégories autorisées.
+- Réserver la comparaison sémantique à une fonction `evaluate()` appelée après génération ; ne jamais exposer les références via M4.
+- Renvoyer un ValidationResult compatible avec `src/contracts.py` et des erreurs utiles.
 
-- Parse the generated output using the Python json module.
-- Detect malformed JSON.
-- Validate the parsed object using jsonschema.
-- Detect missing required fields.
-- Detect incorrect data types and unauthorized properties.
-- Check numerical constraints and allowed categories.
-- Keep reference-based semantic comparison in a separate `evaluate()` function, called only after generation; never expose references through M4 validation.
-- Return a ValidationResult compatible with src/contracts.py.
-- Provide useful error messages when validation fails.
+Le validateur ne répare pas silencieusement les sorties et n’utilise pas un autre LLM pour juger la validité. Un JSON syntaxiquement valide peut être faux : structure et sens sont évalués séparément.
 
-The validator must not silently repair invalid outputs or use another LLM to decide whether the JSON is valid.
+## 8. Méthodes
 
-A syntactically valid JSON object can still contain incorrect information. Structural validity and semantic correctness must therefore be evaluated separately.
+- M1 : Génération par prompt simple.
+- M2 : Sorties structurées, par JSON Schema.
+- M3 : Décodage guidé par grammaire explicite.
+- M4 : Post-validation et nouvelles tentatives limitées.
 
-## 8. Generation methods
+Le moteur commun est dans `src/llm.py` et `src/methods.py`. Le même validateur JSON indépendant est utilisé pour les quatre méthodes.
 
-The JSON task must support the four shared generation methods:
+## 9. Tests unitaires
 
-- M1: Baseline generation using a simple prompt.
-- M2: Structured Outputs using JSON Schema.
-- M3: Grammar-guided decoding using an explicit grammar.
-- M4: Generation followed by independent validation and limited retries.
-
-The common generation engine will be implemented in src/llm.py and src/methods.py.
-
-The same independent JSON validator must be used for all four methods.
-
-## 9. Unit tests
-
-Implement executable pytest tests in tests/test_json.py.
-
-Required test scenarios:
-
-- Valid JSON respecting the schema.
-- Malformed JSON.
-- Missing required property.
-- Incorrect data type.
-- Invalid product category.
-- Negative price.
-- Unauthorized additional property.
-- Boundary values.
-- Valid JSON containing semantically incorrect information.
-- Empty output.
-
-Run the tests from the groupe-constrainai directory using:
+Implémenter des tests pytest dans `tests/test_json.py` : JSON conforme, JSON malformé, propriété obligatoire absente, mauvais type, catégorie invalide, prix négatif, propriété supplémentaire interdite, bornes, JSON valide mais sémantiquement faux et sortie vide.
+Depuis `groupe-constrainai` :
 
     python -m pytest tests/test_json.py -v
 
-Document the actual test results and correct any detected failures.
+Documenter les résultats réellement obtenus et corriger les échecs.
 
-## 10. Benchmark analysis
+## 10. Analyse du benchmark
 
-Once the shared benchmark results are available, create notebooks/benchmark_analysis.ipynb.
+Le notebook `notebooks/benchmark_analysis.ipynb` compare les quatre méthodes sur les trois tâches : syntaxe, validité globale, contraintes applicables, qualité sémantique, latence moyenne, tokens moyens, tentatives, échecs et compromis qualité/coût.
+Utiliser pandas et matplotlib pour des tableaux et graphiques lisibles. Toutes les mesures sont réelles ; aucune donnée inventée ni remplacement des valeurs absentes par zéro.
 
-The notebook must compare the four generation methods across the three project tasks.
+## 11. Organisation Git historique
 
-Include the following analyses:
+La branche dédiée était `feat/json` (nom initialement proposé : `feature/json-task`). Prévoir des commits réguliers et descriptifs, travailler uniquement dans le dossier du groupe, relire les contrats et coordonner les interfaces partagées. Ne pas committer secrets, fichiers d’environnement, poids, environnements virtuels ou caches.
 
-- Syntax validity rate.
-- Overall validity rate.
-- Constraint satisfaction rate where applicable.
-- Semantic quality.
-- Average generation latency.
-- Average token consumption.
-- Number of generation attempts.
-- Failure analysis.
-- Trade-offs between validity, semantic quality and computational cost.
+## 12. Livrables attendus
 
-Use pandas and matplotlib to create clear comparative tables and visualizations.
+Schéma complet, cas synthétiques, constructeur de prompt fonctionnel, validateur indépendant, tests exécutables documentés, intégration des quatre méthodes, notebook comparatif, limites et échecs observés, contributions Git visibles et participation aux slides.
 
-All graphs must use actual benchmark measurements. Do not invent experimental results or replace missing measurements with zero.
+## 13. Références
 
-## 11. Git workflow
+- Notebooks du cours : 03_Structured_Outputs.ipynb et 03c_Constrained_Decoding_Python.ipynb.
+- JSON Schema : https://json-schema.org/
+- jsonschema : https://python-jsonschema.readthedocs.io/
+- pytest : https://docs.pytest.org/
 
-Work on the dedicated branch `feat/json` (the initially suggested name was `feature/json-task`).
+## 14. Protocole expérimental préparé
 
-Make regular commits with descriptive messages.
+Le prompt initial V1 (`json-v3`) est archivé exactement. Le prompt V3 actif est `json-extract-v3` ; schéma, grammaire et 30 références restent inchangés.
+Les six cas Smoke ont été fixés avant la première génération réelle. Le script impose les paramètres historiques T2/T3, réutilise l’enregistreur et l’audit de mesure, conserve demandes et sources exactes, et sépare l’évaluation des références de M4.
+Une sortie invalide vaut zéro ; une génération en erreur ne peut réussir. Toujours présenter accord sur dix champs **et** taux de réponses entièrement correctes. Le score sur champs non-null est une métrique complémentaire moyenne par cas, avec son propre dénominateur.
 
-Only modify files inside groupe-constrainai.
-
-Review the shared contracts before implementing the task.
-
-Coordinate any modification of shared interfaces with the other team members.
-
-Do not commit credentials, environment files, model weights, virtual environments or caches.
-
-## 12. Expected deliverables
-
-- Complete JSON Schema.
-- Synthetic JSON benchmark dataset.
-- Functional prompt builder.
-- Independent JSON validator.
-- Executable unit tests and documented results.
-- Integration with the four shared generation methods.
-- Comparative benchmark notebook.
-- Documentation of limitations and observed failures.
-- Visible Git contributions.
-- Contribution to the presentation slides.
-
-## 13. References
-
-- Course notebook: 03_Structured_Outputs.ipynb.
-- Course notebook: 03c_Constrained_Decoding_Python.ipynb.
-- JSON Schema documentation: https://json-schema.org/
-- Python jsonschema documentation: https://python-jsonschema.readthedocs.io/
-- pytest documentation: https://docs.pytest.org/
-
-
-## 14. Prepared experimental protocol
-
-The initial V1 prompt (`json-v3`) is preserved exactly in the version archives.
-The active experimental V3 prompt is `json-extract-v3`; the schema, grammar and
-30 references remain unchanged.
-The diverse six-case Smoke is fixed before the first real generation. The runner
-now enforces the historical T2/T3 parameters, reuses their measurement recorder
-and audit, archives exact requests/sources, and separates all reference evaluation
-from M4. Invalid outputs score zero; backend errors cannot count as successes.
-Always report ten-field accuracy AND fully-correct rate; the non-null reference
-field score is a complementary macro metric with its own denominator.
-
-The five real experiments (V1 Smoke/Full, V2 Smoke, V3 Smoke/Full) are complete. No Full V2 was executed. V3 remains frozen as the final prompt; publication awaits approval. V2/V3 were designed after observing earlier results, so comparisons are development
-experiments, not independent evaluation. Native llama.cpp conversion/recognition
-is documented separately and is not a generation experiment.
-See [JSON_CONTRIBUTION.md](JSON_CONTRIBUTION.md) for definitions and commands,
-[JSON_COMPATIBILITY.md](JSON_COMPATIBILITY.md) for actual native limitations, and
-[JSON_NOTEBOOK_PLAN.md](JSON_NOTEBOOK_PLAN.md) for the deferred global notebook work.
+Les cinq expériences réelles sont terminées : Smoke/Full V1, Smoke V2, Smoke/Full V3. Aucun Full V2. V3 reste figé comme prompt final ; la mention historique d’approbation de publication correspond à la phase de finalisation T1. V2/V3 ont été conçues après observation des résultats précédents : comparaisons de développement, non évaluation indépendante. La conversion/reconnaissance native llama.cpp est documentée séparément et n’est pas une génération.
+Voir [JSON_CONTRIBUTION.md](JSON_CONTRIBUTION.md), [JSON_COMPATIBILITY.md](JSON_COMPATIBILITY.md) et [JSON_NOTEBOOK_PLAN.md](JSON_NOTEBOOK_PLAN.md).

@@ -2,7 +2,7 @@
 
 ## Dernier état expérimental
 
-V1 (`json-v3`, Smoke/Full), V2 (`json-extract-v2`, Smoke) et V3 (`json-extract-v3`, Smoke/Full) sont archivées exactement, sources, templates et empreintes compris. V3 reste le prompt final retenu après le Full : forte réduction des hallucinations, mais régression syntaxique M1/M4. Full V3 : 25/30, 30/30, 30/30, 26/30 conformes ; 1, 2, 2, 1 réponses entières. M4 récupère un format, aucune réponse entière par retry. Aucun Full V2, aucune V4.
+V1 (`json-v3`, Smoke/Full), V2 (`json-extract-v2`, Smoke) et V3 (`json-extract-v3`, Smoke/Full) sont archivées exactement, sources, gabarits de prompt et empreintes compris. V3 reste le prompt final retenu après le Full : forte réduction des hallucinations, mais régression syntaxique M1/M4. Full V3 : 25/30, 30/30, 30/30, 26/30 conformes ; 1, 2, 2, 1 réponses entières. M4 récupère un format, aucune réponse entière par nouvelle tentative. Aucun Full V2, aucune V4.
 
 Résultats complets, cinq expériences et limites : [T1_RESULTS.md](T1_RESULTS.md). Métadonnées exactes : [prompts/json_versions.json](prompts/json_versions.json). V2/V3 sont des expériences de développement après observation des versions précédentes, pas des évaluations indépendantes. Les 24 cas hors Smoke ne sont pas un jeu indépendant. Aucun résultat négatif n'est exclu. Publication Git en attente de validation.
 
@@ -44,7 +44,7 @@ son texte ressemble à une réponse exacte. Le brut reste conservé.
   sont comparés par valeur, sans confondre booléens et nombres ; l'ordre des ports
   n'importe pas. Une valeur inventée à la place de null reste pénalisée.
 - `fully_correct` et son taux sont systématiques : dix champs corrects, conformité
-  opérationnelle et absence d'erreur backend. Dénominateur : toutes les demandes
+  opérationnelle et absence d'erreur serveur. Dénominateur : toutes les demandes
   de la suite, pas uniquement les sorties exécutables.
 - Complément `explicit_field_score` : proportion des champs **non-null dans la
   référence** dont la valeur est correcte. Moyenne macro par cas, avec
@@ -59,9 +59,9 @@ moyenne et seulement 1/30 exact. Ce calcul n'est pas une génération mesurée.
 ## Protocole et Smoke fixé avant toute génération
 
 Modèle : Qwen2.5-1.5B-Instruct Q4_K_M, alias `qwen2.5-1.5b-instruct`, serveur local
-port 8080. Température 0, seed 42, 512 tokens, timeout HTTP 120 s, trois tentatives
+port 8080. Température 0, graine 42, 512 tokens, timeout HTTP 120 s, trois tentatives
 maximum pour M4. Le runner refuse les autres valeurs, y compris MAX_RETRIES
-non vide différent de 3. Aucun warm-up ; appels séquentiels, ordre des méthodes
+non vide différent de 3. Aucun échauffement ; appels séquentiels, ordre des méthodes
 décalé à chaque cas. Le moteur reste inchangé.
 
 | Cas Smoke | Rôle |
@@ -102,7 +102,7 @@ Chaque série crée un nouveau `results/json_{smoke|full}_<UTC>/`, sans écrasem
 - manifest : statut running/completed/interrupted, suite et cas, paramètres,
   versions Python/plateforme/paquets, propriétés serveur et empreintes ;
 - sources/ : copies exactes des sources utilisées, contrats et dépendances inclus ;
-- prompt_template.txt et prompts.jsonl : template et prompts initiaux exacts ;
+- prompt_gabarit de prompt.txt et prompts.jsonl : gabarit de prompt et prompts initiaux exacts ;
 - generations.jsonl : une ligne par tentative avec prompt exact, brut et usage ;
 - operational_runs.jsonl : validation pendant génération, tentatives et audits ;
 - runs.jsonl, evaluations.json, summary.json : résultats post-génération.
@@ -136,7 +136,7 @@ python -m pytest tests -q
 ```
 
 Les tests déterministes incluent les échecs de scoring, références invalides,
-ports, chaînes longues/profondeur, protocole, backend en erreur, audits, retries,
+ports, chaînes longues/profondeur, protocole, serveur en erreur, audits, nouvelles tentatives,
 non-écrasement, interruptions, snapshots et séparation temporelle génération /
 évaluation de 120 appels simulés. Aucun test standard n'appelle le serveur.
 La suite mesurée avant cette correction comptait 202 tests ; le résultat final
@@ -189,7 +189,7 @@ expérimentation ou publication. Aucun commit, push, merge ni changement de bran
 Commande réellement exécutée : `.venv/bin/python -m pytest tests -q` :
 **244 passed in 4.65s**, dont 53 tests du validateur T1 et 27 tests du runner
 simulé, plus les 164 tests existants de cette branche. Le dernier passage inclut
-les garde-fous sur erreurs backend, reprises, références invalides et conservation
+les garde-fous sur erreurs serveur, reprises, références invalides et conservation
 de la politique de schéma pour les chaînes longues. La validation opérationnelle
 M4 reste syntaxe + schéma, sans score sémantique ou nouvelle borne métier.
 
@@ -243,7 +243,7 @@ de solution ou règle spécifique à un cas n'est fourni. Template : 2408 → 19
 caractères. Le nom technique V2 est distinct du nom historique V1.
 
 Tous les tests ont été exécutés avant génération : **248 passed in 4.90s**.
-Les quatre cas supplémentaires vérifient les sources/templates des deux versions,
+Les quatre cas supplémentaires vérifient les sources/gabarits de prompt des deux versions,
 les archives et prompts V1, l'invariance aux références/contexte/IDs privés et le
 schéma compact sans changement canonique. Les contrôles existants de séparation
 M4 et d'évaluation post-génération restent actifs.

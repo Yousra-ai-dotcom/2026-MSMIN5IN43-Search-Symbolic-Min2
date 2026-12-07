@@ -1,689 +1,128 @@
+# ConstrainAI — génération structurée sous contraintes
 
-# ConstrainAI — Reliable LLM Generation
+**Projet G1 · EPF IA II · branche `groupe-constrainai`**
+Équipe : [@Yousra-ai-dotcom](https://github.com/Yousra-ai-dotcom), [@adamazouzi](https://github.com/adamazouzi), [@aya-aitelcadi](https://github.com/aya-aitelcadi).
 
-Projet P1 — Intelligence Artificielle II (MSMIN5IN43) — Min2 — EPF — 2026-2027.
+ConstrainAI compare quatre façons de faire produire à un petit modèle de langage une réponse exploitable par un programme. Une réponse bien formée est-elle aussi fidèle à la demande et correcte pour le métier ? Le projet répond expérimentalement à cette question sur trois tâches complémentaires, avec **Qwen2.5-1.5B-Instruct Q4_K_M**, servi localement par llama.cpp.
 
-## Groupe
+Le code des trois tâches, les expériences, le benchmark hors ligne, le notebook et les cinq pages Streamlit sont opérationnels. Les **slides finales restent à préparer** séparément ; le dossier n’est donc pas encore un rendu complet. Aucun poids de modèle n’est inclus.
 
-| Membre | Contribution principale |
-|---|---|
-| @Yousra-ai-dotcom | Moteur LLM, décodage contraint, mini-DSL, benchmark et intégration |
-| @adamazouzi | Génération JSON, validation JSON Schema et visualisation des résultats |
-| @aya-aitelcadi | Génération de configurations sous contraintes et validation avec Z3 |
+## Trois tâches, quatre méthodes
 
-## Sujet
+| Tâche | Entrée et sortie | Vérification indépendante | Prompt final |
+|---|---|---|---|
+| T1 JSON | Description → objet produit, sans enrichissement | JSON Schema ; fidélité aux dix champs de référence après génération | V3 `json-extract-v3` |
+| T2 DSL | Recherche → requête dans un mini-langage | Lark et exécution sur le catalogue ; résultats et conditions logiques | V3 |
+| T3 Z3 | Besoin et exigences publiques → configuration ou refus `no_solution` | Contraintes de budget, stock, matériel et connectique ; faisabilité Z3 | V1 |
 
-- **Identifiant du catalogue :** G1 — Décodage contraint : forcer un LLM à produire des sorties valides.
-- **Problématique :** Comment garantir la validité des sorties générées par un modèle de langage tout en préservant leur qualité sémantique et en limitant leur coût computationnel ?
-- **MVP :** Un démonstrateur comparant quatre méthodes de génération sur trois tâches distinctes, avec des vérificateurs indépendants, des tests automatisés et une évaluation expérimentale.
-
-### Contexte
-
-Les grands modèles de langage (LLM) peuvent produire des réponses incorrectes, mal structurées ou incompatibles avec des contraintes métier. Ces erreurs limitent leur utilisation dans des applications nécessitant des sorties fiables et directement exploitables.
-
-ConstrainAI étudie différentes méthodes permettant de contrôler les sorties d'un LLM dans le contexte de la recherche et de la configuration d'équipements informatiques.
-
-Le projet utilise un catalogue synthétique de produits informatiques contenant des caractéristiques, des prix, des informations de disponibilité et des propriétés de compatibilité.
-
-### Tâches étudiées
-
-| Tâche | Objectif | Vérificateur indépendant |
+| Méthode | Principe | Limite |
 |---|---|---|
-| T1 — JSON | Générer une description structurée d'un produit respectant un schéma JSON prédéfini | JSON Schema et jsonschema |
-| T2 — Mini-DSL | Transformer une demande en langage naturel en une requête formelle de recherche de produits | Lark et exécution de la requête |
-| T3 — Configuration | Générer une configuration informatique respectant des contraintes de budget, de disponibilité et de compatibilité | Z3 |
+| M1 — Génération par prompt simple | Consignes textuelles | Aucune garantie de forme |
+| M2 — Sorties structurées | JSON Schema envoyé au serveur | Le schéma n’impose pas la fidélité sémantique ; T2 utilise une enveloppe JSON |
+| M3 — Décodage guidé par grammaire | Grammaire GBNF envoyée au serveur | La forme ne garantit pas les contraintes métier |
+| M4 — Post-validation et nouvelles tentatives | Validation opérationnelle et correction générique, trois tentatives au total | Aucun accès aux réponses attendues ; une réponse acceptée peut rester sémantiquement fausse |
 
-### Méthodes de génération comparées
+Les réponses de référence sont réservées à l’évaluation ultérieure. Les entrées du moteur sont assainies ; T3 conserve seulement ses exigences publiques. Les réponses brutes, y compris les balises Markdown et erreurs, ne sont pas nettoyées.
 
-| Méthode | Description |
-|---|---|
-| M1 — Baseline | Génération libre à partir d'un prompt simple, sans contrainte de décodage |
-| M2 — Structured Outputs | Génération structurée guidée par un schéma JSON |
-| M3 — Grammar-guided decoding | Génération contrainte par une grammaire explicite |
-| M4 — Post-validation | Génération libre suivie d'une validation indépendante et de nouvelles tentatives correctives limitées |
+## Résultats mesurés
 
-Les quatre méthodes seront comparées sur les trois tâches afin d'étudier leur influence sur la validité des sorties, la qualité sémantique, la latence et la consommation de tokens.
+**15 expériences, 936 évaluations réelles**, conservées avec leurs tentatives. La comparaison principale épingle explicitement trois Full ; elle ne choisit jamais la dernière expérience par date :
 
-Pour la tâche mini-DSL, Structured Outputs utilise une structure JSON contenant la requête. La validation opérationnelle contrôle la syntaxe et les champs autorisés ; l’évaluation sémantique compare ensuite les résultats et les conditions aux références, après la génération. Les nouvelles tentatives de M4 ne consultent jamais les réponses attendues.
+| Tâche | Expérience finale | Périmètre principal par méthode | Cas particuliers par méthode |
+|---|---|---:|---:|
+| T1 | `json_full_20261206T133044Z` | 30 | 0 |
+| T2 | `t2_full_20261204T171906Z` | 28 recherches | 2 demandes de clarification |
+| T3 | `t3_full_20261205T235341Z` | 28 exigences valides | 2 exigences invalides |
 
-La tâche JSON réutilise un schéma canonique à dix champs. Son validateur opérationnel vérifie uniquement la syntaxe et le schéma; `evaluate()` mesure séparément l'accord aux dix champs de référence après la génération. Le runner JSON retire les références des cas transmis à `GenerationEngine`, y compris pour M4. La grammaire JSON GBNF contraint la structure de M3; les bornes numériques restent vérifiées par le validateur.
+Cela représente **360 évaluations finales : 344 principales et 16 particulières**. Les coûts incluent les 30 cas de chaque tâche et méthode, exclusions comprises.
 
-La [documentation du mini-DSL](docs/DSL.md) décrit le langage, les interfaces, l’algorithme d’équivalence, les métriques et les limites. Les 30 cas synthétiques comprennent 28 recherches évaluables et 2 demandes nécessitant une clarification, analysées séparément.
+Dans le tableau suivant, les valeurs sont dans l’ordre **M1 / M2 / M3 / M4** :
 
-### État final de T3 — configuration avec Z3
+| Tâche | Syntaxe valide | Validité opérationnelle | Réussite sémantique stricte |
+|---|---|---|---|
+| T1, n = 30 | 25 / 30 / 30 / 26 | 25 / 30 / 30 / 26 | 1 / 2 / 2 / 1 |
+| T2, n = 28 | 28 / 21 / 28 / 28 | 28 / 21 / 28 / 28 | 23 / 19 / 23 / 23 |
+| T3, n = 28 | 17 / 28 / 28 / 13 | 6 / 8 / 8 / 6 | 6 / 8 / 8 / 6 |
 
-Le prompt V1 est la référence retenue après comparaison de cinq expériences :
-Smoke/Full V1, Smoke V2 négatif, Smoke/Full V3. V3 produit davantage de
-configurations faisables mais aucun refus justifié. Les résultats, le choix final
-et les limites sont détaillés dans [T3_RESULTS.md](docs/T3_RESULTS.md).
-L'installation, les tests hors ligne et la reproduction isolée des trois prompts
-sont décrits dans [Z3.md](docs/Z3.md) ; les consignes d'intégration sont dans
-[Z3_INTEGRATION.md](docs/Z3_INTEGRATION.md). Le vérificateur T3 est implémenté et
-les expériences sont terminées. La comparaison est une phase de développement,
-pas une évaluation indépendante. La finalisation T3 a été assistée par Codex.
+T3 : configurations correctes sur 18 demandes faisables = **0 / 1 / 2 / 0** ; refus justifiés sur 10 demandes infaisables = **6 / 7 / 6 / 6**. Ces deux résultats doivent être lus séparément. V3 améliore la syntaxe et certaines configurations, mais dégrade les refus ; V1 a été retenue pour la tâche complète. V2 est une expérience négative documentée.
 
-## Architecture
+Les 360 évaluations finales représentent **417 appels LLM et 301 431 tokens**. Aucune moyenne sémantique globale n’est calculée : T1 mesure l’extraction de champs, T2 des requêtes et T3 des configurations/refus. Les scores partiels et leurs dénominateurs restent disponibles, ainsi que les hallucinations, le F1 conditionnel, les faux refus et les valeurs inconnues.
 
-L'architecture repose sur une séparation entre le moteur de génération, les méthodes de décodage, les tâches, les vérificateurs indépendants et le pipeline d'évaluation.
+Voir [les résultats globaux](reports/BENCHMARK_RESULTS.md), les rapports détaillés [T1](docs/T1_RESULTS.md), [T2](docs/T2_RESULTS.md), [T3](docs/T3_RESULTS.md) et [les définitions du benchmark](docs/BENCHMARK.md). Les récupérations M4 sont distinguées en opérationnelles et sémantiques ; M4 n’a récupéré aucun cas dans les expériences T3.
 
-```mermaid
-flowchart TD
-    A[Demande en langage naturel] --> B[Selection de la tache]
-    B --> C[Selection de la methode]
-    C --> M1[Baseline]
-    C --> M2[Structured Outputs]
-    C --> M3[Grammar-guided decoding]
-    C --> M4[Post-validation]
-    M1 --> D[Moteur LLM]
-    M2 --> D
-    M3 --> D
-    M4 --> D
-    D --> E[Sortie generee]
-    E --> F[Verificateur independant]
-    F --> V1[JSON Schema]
-    F --> V2[Parseur Lark]
-    F --> V3[Solveur Z3]
-    V1 --> G[Evaluation]
-    V2 --> G
-    V3 --> G
-    F -->|Echec avec M4 uniquement| R[Nouvelle tentative limitee]
-    R --> D
-    G --> H[Resultats du benchmark]
-    H --> I[Notebook et visualisations]
-    G --> J[Interface de demonstration]
-```
+## Installation et consultation hors ligne
 
-### Structure du projet
+Python **3.10** est l’environnement vérifié. Depuis ce dossier :
 
-```text
-groupe-constrainai/
-├── README.md
-├── .env.example
-├── .gitignore
-├── requirements.txt
-├── data/
-│   ├── README.md
-│   ├── catalog.json
-│   ├── product_schema.json
-│   ├── json_cases.json
-│   ├── dsl_cases.json
-│   └── config_cases.json
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── TASK_JSON.md
-│   ├── TASK_DSL.md
-│   └── TASK_Z3.md
-├── src/
-│   ├── __init__.py
-│   ├── contracts.py
-│   ├── llm.py
-│   ├── methods.py
-│   ├── benchmark.py
-│   ├── app.py
-│   ├── grammars/
-│   │   └── products.lark
-│   ├── tasks/
-│   │   ├── __init__.py
-│   │   ├── json_task.py
-│   │   ├── dsl_task.py
-│   │   └── config_task.py
-│   └── validators/
-│       ├── __init__.py
-│       ├── json_validator.py
-│       ├── dsl_validator.py
-│       └── z3_validator.py
-├── tests/
-│   ├── test_json.py
-│   ├── test_dsl.py
-│   ├── test_config.py
-│   ├── test_methods.py
-│   └── test_integration.py
-├── notebooks/
-├── results/
-└── slides/
-```
-
-### Composants principaux
-
-| Composant | Rôle |
-|---|---|
-| `src/contracts.py` | Définition des structures de données et des interfaces communes |
-| `src/llm.py` | Communication avec le modèle de langage |
-| `src/methods.py` | Implémentation des quatre méthodes de génération |
-| `src/tasks/` | Définition des trois tâches et préparation des entrées |
-| `src/validators/` | Vérification indépendante des sorties générées |
-| `src/grammars/` | Définition des grammaires utilisées pour les expressions formelles |
-| `src/benchmark.py` | Analyse hors ligne des archives, contrôles et exports JSON/CSV |
-| `src/analysis/` | Adaptateurs communs, agrégats par tâche, inventaire et figures |
-| `src/app.py` | Interface de démonstration prévue |
-| `data/` | Catalogue synthétique, schéma JSON et cas expérimentaux |
-| `tests/` | Tests unitaires et tests d'intégration |
-| `notebooks/` | Analyse et visualisation des résultats |
-| `results/` | Stockage des résultats expérimentaux |
-| `slides/` | Supports de soutenance |
-
-### Technologies
-
-| Technologie | Utilisation |
-|---|---|
-| Python 3.10 | Langage principal du projet |
-| llama.cpp | Moteur LLM local envisagé |
-| GBNF | Décodage guidé par grammaire |
-| JSON Schema | Définition de la structure JSON attendue |
-| jsonschema | Validation indépendante des sorties JSON |
-| Lark | Analyse syntaxique du mini-DSL |
-| Z3 | Vérification des contraintes métier |
-| pytest | Tests automatisés |
-| pandas | Traitement des résultats expérimentaux |
-| matplotlib | Visualisation des résultats |
-| Jupyter Notebook | Analyse expérimentale |
-| Streamlit | Interface de démonstration envisagée |
-| Git et GitHub | Gestion de versions et collaboration |
-
-Le modèle local utilisé pour T2, sa quantification et ses paramètres sont documentés dans [docs/T2_RESULTS.md](docs/T2_RESULTS.md). Le protocole commun aux trois tâches reste à coordonner avec le groupe.
-
-Pour davantage de détails, consulter [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Installation
-
-### Prérequis
-
-- Python 3.10.
-- Git.
-- Un moteur LLM compatible pour les expériences de génération réelle.
-- Un environnement disposant de ressources suffisantes pour exécuter le modèle sélectionné.
-
-### Cloner le dépôt
-
-```bash
-git clone https://github.com/Yousra-ai-dotcom/2026-MSMIN5IN43-Search-Symbolic-Min2.git
-cd 2026-MSMIN5IN43-Search-Symbolic-Min2
-git switch groupe-constrainai
-cd groupe-constrainai
-```
-
-### Créer un environnement virtuel
-
-```bash
-python -m venv .venv
-```
-
-Sous macOS et Linux :
-
-```bash
+```sh
+python3.10 -m venv .venv
 source .venv/bin/activate
-```
-
-Sous Windows PowerShell :
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-### Installer les dépendances
-
-```bash
 python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-Les versions des dépendances sont fixées dans le fichier `requirements.txt` afin de faciliter la reproductibilité du projet.
+Aucun serveur LLM n’est nécessaire pour ces commandes :
 
-### Configurer les variables d'environnement
-
-Sous macOS et Linux :
-
-```bash
-cp .env.example .env
-```
-
-Sous Windows PowerShell :
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Renseigner localement les variables nécessaires à la configuration du moteur LLM.
-
-Le fichier `.env.example` contient uniquement les noms des variables nécessaires au projet.
-
-Le fichier `.env`, les clés API, les tokens, les mots de passe et les poids des modèles ne doivent jamais être ajoutés au dépôt Git.
-
-### Configuration du moteur LLM
-
-Les essais T2 utilisent le serveur llama.cpp local annoncé sous l’alias `qwen2.5-1.5b-instruct`, accessible sur `http://127.0.0.1:8080/v1`. Le script vérifie sa santé et le modèle annoncé avant toute génération. Les paramètres et la quantification utilisés sont détaillés dans [docs/T2_RESULTS.md](docs/T2_RESULTS.md).
-
-Les poids du modèle seront conservés localement et exclus du dépôt Git.
-
-## Utilisation
-
-Toutes les commandes suivantes doivent être exécutées depuis le dossier `groupe-constrainai/`, avec l'environnement virtuel activé.
-
-Les trois tâches et leurs runners sont fonctionnels. Le benchmark global et le notebook analysent les archives hors ligne. L’interface Streamlit reste à implémenter.
-
-### Vérifier T1 JSON avec le modèle local
-
-Avec le serveur llama.cpp actif sur `127.0.0.1:8080` et le modèle Qwen2.5-1.5B-Instruct Q4_K_M annoncé par le serveur :
-
-```bash
-python -m src.run_json_live --suite smoke
-python -m src.run_json_live --suite full
-```
-
-Le Smoke couvre six cas diversifiés (json-04, 07, 11, 18, 26, 29) avec les quatre méthodes ; le Full couvre les 30 cas, soit 120 évaluations. Chaque exécution est enregistrée dans un nouveau sous-dossier `results/json_{smoke|full}_<UTC>/`, avec prompts, sorties brutes par tentative, paramètres, empreintes et évaluations. Le runner s'arrête avant toute génération si le serveur ou le modèle requis manque. La conversion M2 et la reconnaissance M3 ont été contrôlées dans les bibliothèques llama.cpp installées sans génération ; certaines contraintes ne sont pas imposées par le décodage. Les cinq expériences T1 sont terminées (Smoke/Full V1, Smoke V2, Smoke/Full V3). V3 est le prompt final retenu : Full conforme 25/30, 30/30, 30/30, 26/30 et réponses entières 1, 2, 2, 1 (M1 à M4). Les hallucinations diminuent fortement, mais la syntaxe M1/M4 régresse ; M4 ne récupère aucune réponse entière par retry. V2/V3 sont des expériences de développement après observation des résultats précédents, pas des évaluations indépendantes. Aucun Full V2 ni V4. Publication en attente de validation. Les résultats sont dans [T1_RESULTS.md](docs/T1_RESULTS.md). Voir [JSON_CONTRIBUTION.md](docs/JSON_CONTRIBUTION.md) pour le protocole et [JSON_COMPATIBILITY.md](docs/JSON_COMPATIBILITY.md) pour les limites mesurées.
-
-### Exécuter le benchmark
-
-```bash
+```sh
+python -m pytest -q
 python -m src.benchmark
+python -m src.benchmark --history
+python -m streamlit run src/app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Le benchmark est exclusivement hors ligne : il vérifie les trois Full explicitement retenus (T1 V3, T2 V3, T3 V1), soit 360 évaluations, 344 principales et 16 particulières. Il ne contacte jamais le LLM et ne modifie pas les archives. `--history` charge les quinze expériences (936 évaluations), séparément. `--output outputs/benchmark_final` exporte JSON/JSONL/CSV dans un nouveau dossier sans écrasement. Voir [BENCHMARK.md](docs/BENCHMARK.md).
+Ouvrir http://127.0.0.1:8501. Les cinq pages sont **Vue d’ensemble**, **Démonstration interactive**, **Expérimentations**, **Analyse comparative** et **Méthodologie**. Les archives, graphiques, filtres et preuves fonctionnent sans le modèle ; seuls les boutons de génération demandent un serveur. En soutenance, le [scénario de démonstration](docs/DEMO_SCRIPT.md) prévoit ce mode hors ligne.
 
-### Lancer l'interface de démonstration
+Le guide [INSTALLATION.md](docs/INSTALLATION.md) décrit également `.env`, llama.cpp, l’acquisition du GGUF, le serveur, les paramètres explicites de T2 et les limites de reproduction historique. `.env.example` reste sans valeurs ni secrets. Les valeurs vides de l’adresse et du modèle reprennent désormais les valeurs locales par défaut, sans changer les paramètres de génération.
 
-```bash
-python -m streamlit run src/app.py
+## Benchmark, notebook et figures
+
+```sh
+# Le dossier de sortie doit être nouveau : aucun écrasement.
+python -m src.benchmark --history --output outputs/analyse_livraison
+python -m jupyter nbconvert --to notebook --execute   --ExecutePreprocessor.timeout=300 --inplace notebooks/benchmark_analysis.ipynb
 ```
 
-L'interface prévue permettra de sélectionner une tâche, de choisir une méthode de génération, de saisir une demande en langage naturel et de consulter la sortie produite ainsi que les résultats de validation.
+Le benchmark vérifie les empreintes, audits et agrégats des archives ; il refuse les archives absentes, incomplètes ou incohérentes. Les exports JSON, JSONL et CSV conservent les inconnues, tentatives et provenances. Le notebook utilise la même source, présente les onze sections d’analyse et exporte [15 figures PNG/SVG](reports/figures/README.md). Sa réexécution régénère ces figures dérivées, jamais les archives expérimentales.
 
-### Vérifier T2 avec le modèle local
+## Architecture et tests
 
-Avec le serveur llama.cpp actif sur `127.0.0.1:8080` :
-
-```bash
-python -m src.check_dsl_live --suite smoke
-python -m src.check_dsl_live --suite full
+```text
+src/llm.py, methods.py   client et quatre méthodes partagées
+src/tasks/, validators/         tâches et vérifications indépendantes
+data/, src/grammars/                catalogue synthétique, cas, schémas, grammaires
+src/analysis/, benchmark.py     adaptateurs d’archives, métriques et export hors ligne
+src/ui/, app.py                 interface Streamlit et démonstration
+results/                        preuves expérimentales protégées
+notebooks/, reports/figures/    analyse reproductible et figures de présentation
 ```
 
-Le même script utilise le moteur commun et les paramètres existants. Le mode `smoke` exécute 24 essais sur les six cas de développement ; le mode `full` exécute les 28 recherches et 2 clarifications avec les quatre méthodes, soit 120 essais. Chaque tentative est enregistrée dans un nouveau dossier sous `results/`. L’évaluation de référence intervient après la fin des générations. Voir [docs/DSL.md](docs/DSL.md).
+Voir [l’architecture](docs/ARCHITECTURE.md), [la documentation de l’interface](docs/STREAMLIT.md) et les spécifications [JSON](docs/TASK_JSON.md), [DSL](docs/TASK_DSL.md), [Z3](docs/TASK_Z3.md).
 
-### Ouvrir les notebooks d'analyse
+**519 tests** couvrent notamment les quatre méthodes avec des clients simulés, les validateurs, les cas limites, la séparation des références, les erreurs, les audits, le benchmark hors ligne, la configuration et les cinq pages Streamlit. Ils n’appellent pas de LLM réel. Commande complète : `python -m pytest -q`. Le [rapport de finalisation](reports/FINALISATION.md) consigne les vérifications effectivement exécutées et leurs limites.
 
-```bash
-python -m jupyter notebook
-```
+## Limites scientifiques et techniques
 
-Le notebook `notebooks/benchmark_analysis.ipynb` utilise le chargeur commun `src.analysis`, contrôle les quinze archives et épingle T1 Full V3, T2 Full V3 et T3 Full V1. Il présente les scores séparément par tâche, les exclusions, coûts, retries et l’évolution des prompts ; il exporte quinze figures PNG/SVG dans `reports/figures/`. Aucune moyenne sémantique globale ni génération LLM. Voir [notebooks/README.md](notebooks/README.md) et [BENCHMARK.md](docs/BENCHMARK.md).
+- Les prompts V2/V3 ont été conçus après observation des résultats précédents : ce sont des expériences de développement, **pas une évaluation indépendante**. Les cas complémentaires au Smoke ne constituent pas un jeu de test indépendant.
+- Un seul petit modèle, une quantification et un catalogue synthétique de taille limitée ont été étudiés. La génération contrainte améliore surtout la forme ; la fidélité et le raisonnement métier restent fragiles.
+- Les scores T1, T2 et T3 ont des définitions différentes. Le F1 T2 est conditionnel aux requêtes analysables ; les coûts comprennent les cas exclus des conclusions principales. Un résultat Z3 `unknown` n’est jamais une preuve de validité.
+- Les latences sont descriptives : ordre, cache, charge et compilation serveur ne sont pas contrôlés. Les tokens sont ceux remontés par le serveur ; les valeurs inconnues ne deviennent pas zéro.
+- Le premier Smoke T2 V1 conserve ses prompts exacts par tentative, mais pas de copie autonome complète du gabarit et du runner. L’empreinte historique des poids et la commande exacte de démarrage du serveur n’ont pas été archivées ; une reproduction bit à bit n’est pas garantie.
+- L’interface ne déduit pas automatiquement les exigences structurées Z3 du texte libre. Les nouvelles générations de démonstration sont conservées en session, pas ajoutées aux archives.
 
-## Tests
+## Contributions et assistance IA
 
-Les tests automatisés reposent sur pytest et permettent de vérifier séparément les tâches, les vérificateurs indépendants et les composants communs.
-
-### Exécuter tous les tests
-
-```bash
-python -m pytest tests/ -v
-```
-
-### Tests de la génération JSON
-
-```bash
-python -m pytest tests/test_json.py -v
-```
-
-### Tests du mini-DSL
-
-```bash
-python -m pytest tests/test_dsl.py -v
-```
-
-### Tests de la configuration sous contraintes
-
-```bash
-python -m pytest tests/test_config.py -v
-```
-
-### Tests des méthodes de génération
-
-```bash
-python -m pytest tests/test_methods.py -v
-```
-
-### Tests d'intégration
-
-```bash
-python -m pytest tests/test_integration.py -v
-```
-
-### Cas de test prévus
-
-| Catégorie | Cas étudiés |
+| Compte | Contributions |
 |---|---|
-| JSON | JSON valide, JSON malformé, champs obligatoires manquants, types incorrects et valeurs aberrantes |
-| Mini-DSL | Requête valide, erreur syntaxique, champ inconnu, opérateur invalide et requête sans résultat |
-| Configuration | Configuration valide, dépassement du budget, produit indisponible, incompatibilité et identifiant inconnu |
-| Solveur | Instance infaisable, dépassement du temps limite et résultat indéterminé |
-| Moteur LLM | Indisponibilité du serveur, absence de GPU, erreur de communication et réponse vide |
-| Post-validation | Sortie invalide, correction réussie et dépassement du nombre maximal de tentatives |
-| Intégration | Compatibilité des interfaces, transmission des données et collecte des métriques |
+| @adamazouzi | Implémentation initiale de T1 JSON : extraction, schéma, grammaire, validateur et benchmark |
+| @Yousra-ai-dotcom | T2 DSL, moteur partagé M1–M4 ; corrections et campagnes T1, intégration des trois tâches, benchmark, notebook, interface, documentation et vérifications |
+| @aya-aitelcadi | T3 configuration Z3 : tâche, contraintes, grammaire, cas, tests, runner et documentation initiale |
 
-Les vérificateurs indépendants doivent pouvoir être testés sans moteur LLM actif.
+Les historiques des trois PR internes et des commits préservent ces contributions. Les campagnes T3 et leur finalisation ont également été vérifiées avec @Yousra-ai-dotcom. Les comptes de commits ne mesurent pas la quantité de travail.
 
-### Résultats des tests
+**Assistance IA déclarée :** ChatGPT/Codex a aidé à concevoir, expliquer, corriger et tester le code, analyser les résultats, rédiger la documentation et harmoniser l’interface. Les décisions de protocole et de sélection des prompts ont été validées par l’équipe via @Yousra-ai-dotcom ; les résultats proviennent des archives réelles, pas de chiffres générés par l’assistant. Le groupe doit relire les changements et pouvoir les expliquer en soutenance.
 
-| Vérification | État actuel |
-|---|---|
-| Installation des dépendances Python | Réalisée avec succès |
-| Vérification des dépendances avec pip check | Aucune dépendance incompatible détectée |
-| Compilation initiale des contrats communs | Réalisée avec succès |
-| Validité syntaxique du catalogue JSON | Vérifiée |
-| Unicité des identifiants des produits | Vérifiée |
-| Tests fonctionnels JSON | 38 tests historiques ; corrections et tests supplémentaires décrits dans [JSON_CONTRIBUTION.md](docs/JSON_CONTRIBUTION.md) |
-| Tests fonctionnels DSL | 120 tests réussis, sans modèle LLM |
-| Tests fonctionnels Z3 | Réussis dans la suite fusionnée, sans LLM |
-| Tests du moteur LLM et des méthodes | Réussis dans la suite complète |
-| Suite complète après intégration du benchmark | 455 tests réussis en 30,90 s : 409 existants et 46 nouveaux, dont vérification hors ligne des 15 archives ; aucune génération live. |
+## Licences, références et livraison
 
-Les 202 tests historiques de la contribution initiale ont été rapportés sous Python 3.14.9. La préparation corrigée est vérifiée sur le Mac avec Python stable 3.10.13 ; les résultats récents sont dans [JSON_CONTRIBUTION.md](docs/JSON_CONTRIBUTION.md). Aucun test standard n'appelle le LLM.
+Le code, la documentation originale et les données synthétiques du groupe sont sous [licence MIT](LICENSE), conformément à l’accord transmis par @Yousra-ai-dotcom ; la notice MIT amont est conservée. Les modèles et bibliothèques conservent leurs licences propres : voir [LICENCES.md](docs/LICENCES.md) et [REFERENCES.md](docs/REFERENCES.md).
 
-Les vérifications T2 et leurs commandes reproductibles sont détaillées dans [docs/DSL.md](docs/DSL.md). Les tests avec un client LLM simulé ne constituent pas des résultats expérimentaux de génération réelle.
-
-## Résultats et évaluation
-
-### Baseline
-
-La baseline correspond à une génération libre réalisée à partir d'un prompt simple, sans contrainte de décodage ni nouvelle tentative corrective.
-
-Elle constitue la référence permettant de mesurer l'apport des méthodes Structured Outputs, Grammar-guided decoding et Post-validation.
-
-### Protocole expérimental
-
-1. Préparer des cas expérimentaux synthétiques pour chacune des trois tâches.
-2. Définir les résultats attendus et les contraintes applicables à chaque cas.
-3. Exécuter les quatre méthodes de génération sur les mêmes cas expérimentaux.
-4. Utiliser des vérificateurs indépendants pour évaluer les sorties produites.
-5. Collecter les métriques de validité, de qualité sémantique, de latence et de consommation de tokens.
-6. Comparer les résultats obtenus pour les différentes méthodes.
-7. Analyser les réussites, les échecs et les limites observées.
-8. Formuler des recommandations sur les méthodes les plus adaptées à chaque tâche.
-
-Les expériences utiliseront le même modèle de langage et des paramètres de génération comparables lorsque cela est techniquement possible.
-
-Les paramètres expérimentaux, le nombre de cas, le nombre de répétitions et les caractéristiques de l'environnement d'exécution seront documentés afin de permettre la reproduction des expériences.
-
-### Métriques d'évaluation
-
-| Métrique | Description |
-|---|---|
-| Validité syntaxique | Pourcentage de sorties respectant la syntaxe attendue |
-| Validité structurelle | Pourcentage de sorties respectant la structure ou le schéma attendu |
-| Satisfaction des contraintes | Pourcentage de sorties respectant les contraintes métier applicables |
-| Qualité sémantique | Adéquation de la sortie générée avec la demande initiale |
-| Latence | Temps total nécessaire à la génération, à la validation et aux éventuelles nouvelles tentatives |
-| Tokens en entrée | Nombre total de tokens fournis au modèle |
-| Tokens en sortie | Nombre total de tokens générés par le modèle |
-| Nombre de tentatives | Nombre de générations nécessaires pour produire une sortie acceptable |
-| Taux d'échec | Pourcentage de cas pour lesquels aucune sortie acceptable n'a été obtenue |
-
-Les métriques non applicables à une tâche seront identifiées explicitement.
-
-Pour la méthode Post-validation, la latence et la consommation de tokens incluront toutes les tentatives effectuées, y compris les tentatives infructueuses.
-
-### Évaluation de la qualité sémantique
-
-La validité syntaxique ne garantit pas qu'une réponse corresponde réellement à la demande de l'utilisateur.
-
-Pour la tâche JSON, la qualité sémantique sera évaluée en comparant les informations générées avec les informations attendues.
-
-Pour la tâche mini-DSL, l’évaluation après génération mesure la précision, le rappel, le F1, la correspondance exacte des produits et l’équivalence logique des conditions. Le score de synthèse `(F1 + équivalence) / 2` est un choix méthodologique du projet ; ses composantes restent disponibles séparément. Ces références ne participent pas aux décisions de retry.
-
-Pour la tâche de configuration, la sortie sera évaluée selon le respect des contraintes et des besoins exprimés par l'utilisateur, sans imposer une solution unique lorsqu'il existe plusieurs configurations valides.
-
-### Résultats expérimentaux
-
-T2 a été évalué avec Qwen2.5-1.5B-Instruct Q4_K_M local, température 0, graine 42 et limite de 512 tokens. Trois versions du prompt ont été comparées sur les mêmes six demandes ; le prompt final V3 a ensuite été évalué sur les 28 recherches et les deux clarifications. Les cinq séries sont conservées sans sélection des réussites. La [synthèse expérimentale T2](docs/T2_RESULTS.md) centralise les métriques, dénominateurs, coûts, erreurs et liens vers toutes les sorties réelles.
-
-| Méthode T2 — prompt final V3 | Syntaxe / opérationnel | Réussite sémantique stricte | Score moyen | Tokens totaux | Appels |
-|---|---:|---:|---:|---:|---:|
-| M1 — Baseline | 28/28 | 23/28 | 0,833 | 15 165 | 28 |
-| M2 — Structured Outputs | 21/28 | 19/28 | 0,690 | 15 937 | 28 |
-| M3 — GBNF | 28/28 | 23/28 | 0,833 | 15 165 | 28 |
-| M4 — Post-validation | 28/28 | 23/28 | 0,833 | 15 165 | 28 |
-
-Ces chiffres excluent les clarifications. Sur cette série, M1/M3/M4 produisent les mêmes requêtes et M4 n’a pas besoin de retry ; des confusions de champs, de bornes et de logique persistent. M2 peut encore produire une chaîne DSL invalide dans un JSON valide. Trois générations sur la demande USB-C hors langage atteignent la limite de tokens et restent conservées séparément. Les six cas de développement et les 22 complémentaires ne forment pas une évaluation totalement indépendante.
-
-La comparaison globale ci-dessous reste à mesurer.
-
-La comparaison principale globale utilise les trois Full explicitement retenus :
-
-| Tâche | Syntaxe M1 / M2 / M3 / M4 | Opérationnel M1 / M2 / M3 / M4 | Réussite stricte M1 / M2 / M3 / M4 |
-|---|---|---|---|
-| T1 JSON V3 (n=30) | 25 / 30 / 30 / 26 | 25 / 30 / 30 / 26 | 1 / 2 / 2 / 1 |
-| T2 DSL V3 (n=28) | 28 / 21 / 28 / 28 | 28 / 21 / 28 / 28 | 23 / 19 / 23 / 23 |
-| T3 Z3 V1 (n=28) | 17 / 28 / 28 / 13 | 6 / 8 / 8 / 6 | 6 / 8 / 8 / 6 |
-
-Le sens des validités et scores diffère selon la tâche : aucune moyenne sémantique globale. T3 inclut les refus justifiés ; ses configurations valides sont 0, 1, 2, 0 sur 18 faisables. Les 16 lignes particulières restent visibles séparément. Les quinze expériences totalisent 936 évaluations de développement, pas des observations indépendantes. [BENCHMARK.md](docs/BENCHMARK.md) décrit les contrôles et les rapports T1/T2/T3 restent les sources scientifiques détaillées.
-
-### Visualisations disponibles
-
-- Comparaison des taux de validité par méthode et par tâche.
-- Scores de qualité sémantique séparés par tâche, sans moyenne globale.
-- Comparaison des latences moyennes.
-- Comparaison de la consommation de tokens.
-- Analyse du nombre de tentatives nécessaires.
-- Analyse des catégories d'erreurs et des cas d'échec.
-- Analyse du compromis entre validité, qualité sémantique et coût.
-
-### Interprétation
-
-Le notebook exécuté montre que la validité de forme ne garantit pas la fidélité : hallucinations T1, pertes de filtres T2 et violations métier/refus T3 persistent. Les coûts des retries et les résultats négatifs sont conservés ; les choix finaux restent des décisions de développement.
-
-L'ensemble des résultats sera pris en compte, y compris les sorties invalides, les erreurs et les expériences infructueuses.
-
-Aucun résultat expérimental fictif ne sera présenté comme une mesure réelle.
-
-## Limites et plan B
-
-### Limites connues et potentielles
-
-- Une sortie syntaxiquement valide peut rester sémantiquement incorrecte.
-- Le respect d'un schéma JSON ne garantit pas automatiquement le respect des contraintes métier.
-- Les Structured Outputs et le décodage par grammaire peuvent reposer sur des mécanismes techniques similaires.
-- Une grammaire trop restrictive peut limiter certaines réponses pertinentes.
-- La post-validation peut augmenter la latence et la consommation de tokens.
-- Les performances dépendent du modèle sélectionné et des ressources matérielles disponibles.
-- Certaines demandes de configuration peuvent être impossibles à satisfaire.
-- Le solveur Z3 peut atteindre son temps limite ou retourner un résultat indéterminé.
-- Le catalogue synthétique ne représente pas l'ensemble des situations réelles.
-- Les résultats obtenus avec un modèle ne sont pas nécessairement généralisables à tous les modèles de langage.
-
-### Coût
-
-Le coût computationnel sera évalué à partir de la latence, de la consommation de tokens et du nombre de tentatives nécessaires pour chaque méthode.
-
-Si un service externe payant est utilisé, son coût financier sera également documenté.
-
-### Dépendances externes
-
-Le projet dépend principalement du moteur LLM sélectionné et des bibliothèques Python nécessaires à la génération, à la validation et à l'évaluation.
-
-Le vérificateur T2 fonctionne sans modèle actif. Le vérificateur T3 fonctionne également hors ligne ; son état final et ses limites sont documentés dans [Z3.md](docs/Z3.md).
-
-### Plan B
-
-En cas d'indisponibilité du GPU, une exécution sur CPU avec un modèle compatible sera envisagée.
-
-En cas d'indisponibilité du moteur LLM ou d'un service externe, la démonstration pourra utiliser des sorties réelles enregistrées lors des expériences précédentes.
-
-Un moteur simulé pourra également être utilisé pour tester le fonctionnement du pipeline, des vérificateurs et de l'interface.
-
-Les sorties simulées seront explicitement identifiées et ne seront pas utilisées comme résultats expérimentaux de génération réelle.
-
-Les tests des vérificateurs indépendants resteront exécutables sans connexion au moteur LLM.
-
-## Répartition du travail
-
-### @Yousra-ai-dotcom — Moteur LLM, mini-DSL et intégration
-
-- Préparation du dépôt GitHub et de la structure commune du projet.
-- Définition de l'architecture et des interfaces communes.
-- Préparation du catalogue synthétique partagé.
-- Intégration et configuration du moteur LLM.
-- Implémentation des quatre méthodes de génération.
-- Définition de la syntaxe et de la grammaire du mini-DSL.
-- Génération des requêtes à partir du langage naturel.
-- Implémentation du parseur et du mécanisme d'exécution des requêtes.
-- Validation indépendante des sorties DSL.
-- Préparation des cas expérimentaux et des tests DSL.
-- Implémentation du pipeline de benchmark.
-- Intégration des trois tâches et préparation de la démonstration.
-- Coordination des contributions GitHub et de la Pull Request finale.
-
-Fichiers principaux :
-
-- `src/contracts.py`
-- `src/llm.py`
-- `src/methods.py`
-- `src/tasks/dsl_task.py`
-- `src/validators/dsl_validator.py`
-- `src/grammars/products.lark`
-- `data/dsl_cases.json`
-- `tests/test_dsl.py`
-- `tests/test_methods.py`
-- `src/benchmark.py`
-- `src/app.py`
-
-Consignes détaillées : [docs/TASK_DSL.md](docs/TASK_DSL.md).
-
-### @adamazouzi — Génération JSON et visualisation
-
-- Définition du schéma JSON des produits.
-- Préparation des prompts de génération JSON.
-- Intégration de la tâche JSON aux méthodes communes de génération.
-- Implémentation de la validation indépendante avec jsonschema.
-- Vérification de la qualité sémantique des sorties JSON.
-- Préparation des cas expérimentaux JSON.
-- Implémentation des tests unitaires JSON.
-- Création du notebook d'analyse expérimentale.
-- Visualisation et comparaison des résultats des quatre méthodes.
-- Participation à l'interprétation des résultats.
-
-Fichiers principaux :
-
-- `data/product_schema.json`
-- `data/json_cases.json`
-- `src/tasks/json_task.py`
-- `src/validators/json_validator.py`
-- `tests/test_json.py`
-- `notebooks/`
-
-Consignes détaillées : [docs/TASK_JSON.md](docs/TASK_JSON.md).
-
-### @aya-aitelcadi — Configuration sous contraintes et Z3
-
-- Définition du format attendu des configurations informatiques.
-- Préparation des prompts de génération de configurations.
-- Intégration de la tâche de configuration aux méthodes communes de génération.
-- Modélisation des contraintes métier avec Z3.
-- Vérification du respect du budget.
-- Vérification de la disponibilité des produits.
-- Vérification de la compatibilité des équipements.
-- Validation indépendante des configurations effectivement générées par le LLM.
-- Préparation des cas expérimentaux de configuration.
-- Implémentation des tests unitaires et des cas d'échec.
-- Gestion des instances infaisables et des limites du solveur.
-
-Fichiers principaux :
-
-- `data/config_cases.json`
-- `src/tasks/config_task.py`
-- `src/validators/z3_validator.py`
-- `tests/test_config.py`
-
-Consignes détaillées : [docs/TASK_Z3.md](docs/TASK_Z3.md).
-
-### Travail collectif
-
-- Relecture et validation des contributions des autres membres.
-- Tests d'intégration.
-- Exécution du benchmark complet.
-- Analyse et interprétation des résultats expérimentaux.
-- Identification des limites et formulation des recommandations.
-- Mise à jour de la documentation.
-- Préparation des slides de soutenance.
-- Préparation et répétition de la démonstration finale.
-
-### Organisation Git et GitHub
-
-Le projet est développé sur un fork unique du dépôt pédagogique.
-
-La branche `groupe-constrainai` constitue la branche commune d'intégration du groupe.
-
-Chaque membre travaille sur une branche individuelle créée à partir de cette branche commune et réalise régulièrement des commits décrivant précisément ses contributions.
-
-Les contributions sont relues avant leur intégration dans la branche commune.
-
-Une Pull Request brouillon sera ouverte afin de rendre visible la progression du projet.
-
-Avant la remise finale, la branche commune sera synchronisée avec `upstream/main` sans réécriture de l'historique partagé.
-
-Toutes les modifications doivent rester strictement limitées au dossier `groupe-constrainai/`.
-
-La Pull Request finale sera soumise vers la branche `main` du dépôt pédagogique `jsboigeEPF/2026-MSMIN5IN43-Search-Symbolic-Min2`.
-
-### Calendrier
-
-| Étape | Date |
-|---|---|
-| Préparation de la structure et répartition du travail | 3-4 décembre 2026 |
-| Développement des trois tâches | 4-5 décembre 2026 |
-| Intégration et tests | 5-6 décembre 2026 |
-| Benchmark, documentation et slides | 6-7 décembre 2026 |
-| Dépôt de la Pull Request finale | 7 décembre 2026 |
-| Soutenance et démonstration | 8 décembre 2026 |
-
-### Utilisation de l'intelligence artificielle
-
-Une assistance IA a été utilisée pour la planification, l’architecture, le développement et la correction du code, les données synthétiques, les tests et la documentation, notamment du mini-DSL. Chaque membre reste responsable de comprendre, relire et valider les contributions avant leur publication.
-
-## Licence et références
-
-### Licences
-
-| Ressource | Licence |
-|---|---|
-| Dépôt pédagogique du cours | MIT |
-| Code source de ConstrainAI | MIT proposée, à confirmer par le groupe |
-| Catalogue et données synthétiques | MIT proposée, à confirmer par le groupe |
-| Modèle LLM utilisé pour T2 | Qwen2.5-1.5B-Instruct Q4_K_M ; licence des poids à référencer avant la remise finale, poids non distribués ici |
-| Bibliothèques et ressources externes | À vérifier et documenter avant la remise finale |
-
-### Provenance des données
-
-Les données utilisées dans le projet sont synthétiques et ont été préparées spécifiquement pour les besoins de l'évaluation expérimentale.
-
-Le catalogue initial contient 16 produits informatiques fictifs avec des caractéristiques, des prix, des informations de disponibilité et des propriétés techniques.
-
-Aucune donnée personnelle, confidentielle ou issue d'un catalogue commercial privé n'est utilisée.
-
-Aucun téléchargement de jeu de données externe n'est nécessaire pour le catalogue synthétique initial.
-
-La provenance et les conditions d'utilisation des données sont détaillées dans [data/README.md](data/README.md).
-
-### Ressources pédagogiques
-
-- Dépôt du cours : https://github.com/jsboigeEPF/2026-MSMIN5IN43-Search-Symbolic-Min2
-- Dépôt CoursIA : https://github.com/jsboige/CoursIA
-- Notebook pédagogique : `GenAI/Texte/03c_Constrained_Decoding`.
-- Notebook pédagogique : `GenAI/Texte/03_Structured_Outputs`.
-
-Les notebooks pédagogiques servent de références pour comprendre les mécanismes de génération structurée et de décodage contraint. Le projet développe une application spécifique avec ses propres tâches, vérificateurs, tests et expériences.
-
-### Références scientifiques et techniques
-
-- Willard, B. T. et Louf, R. (2023). Efficient Guided Generation for Large Language Models. https://arxiv.org/abs/2307.09702
-- llama.cpp : https://github.com/ggml-org/llama.cpp
-- XGrammar : https://github.com/mlc-ai/xgrammar
-- JSON Schema : https://json-schema.org/
-- jsonschema : https://python-jsonschema.readthedocs.io/
-- Lark : https://lark-parser.readthedocs.io/
-- Z3 : https://github.com/Z3Prover/z3
-- pytest : https://docs.pytest.org/
-- pandas : https://pandas.pydata.org/docs/
-- matplotlib : https://matplotlib.org/stable/
-- Jupyter : https://jupyter.org/
-- Streamlit : https://docs.streamlit.io/
-
-Les références exactes du modèle LLM, les liens directs vers les notebooks pédagogiques et les licences des ressources effectivement utilisées seront complétés avant la remise finale.
+La [proposition locale de PR professeur #4](reports/PR_PROFESSEUR.md) respecte le modèle officiel et laisse les exigences non satisfaites décochées. Aucune publication GitHub n’est effectuée par ces vérifications. Les slides finales et la confirmation administrative des horaires/modalités de dépôt restent à traiter avant soumission.

@@ -1,39 +1,27 @@
-
-# ConstrainAI - Dataset
+# ConstrainAI — Jeu de données
 
 ## Provenance
 
-The dataset is entirely synthetic and was created for the ConstrainAI academic project.
+Le jeu est entièrement synthétique et a été créé pour ce projet académique. Il représente un catalogue fictif d’ordinateurs portables, moniteurs, claviers et souris. Les noms, prix, caractéristiques et stocks sont fictifs.
 
-It represents a fictional catalog of computer equipment: laptops, monitors, keyboards and mice.
+## Fichiers
 
-Product names, prices, specifications and stock values are fictional.
+- `catalog.json` : catalogue commun de produits.
+- `product_schema.json` : JSON Schema des descriptions de produits.
+- `json_cases.json` : cas d’extraction JSON et références.
+- `dsl_cases.json` : cas de requêtes mini-DSL.
+- `config_cases.json` : cas de configuration sous contraintes.
 
-## Files
+## Licence
 
-- catalog.json: shared product catalog.
-- product_schema.json: JSON Schema for product generation.
-- json_cases.json: JSON generation benchmark cases.
-- dsl_cases.json: mini-DSL benchmark cases.
-- config_cases.json: constrained configuration cases.
+Le jeu synthétique est diffusé sous [licence MIT](../LICENSE), conformément à l’accord transmis par @Yousra-ai-dotcom pour les contributions du groupe. La notice amont est conservée.
 
-## License
+## Téléchargement
 
-The synthetic dataset is intended to be distributed under the MIT license, subject to team agreement.
+Aucun jeu externe ni script de téléchargement n’est nécessaire.
 
-## Download
+## Utilisation
 
-No external dataset or download script is required.
+Le catalogue sert à l’exécution des requêtes DSL et à la validation indépendante Z3. Les produits en rupture et différents types de connexion permettent de tester échecs et contraintes. Tous les prix sont en euros.
 
-## Usage
-
-The catalog is used for DSL query execution and independent Z3 configuration validation.
-
-Out-of-stock products and different connection types are included to test failure scenarios and constraints.
-
-All prices are expressed in euros.
-
-For JSON benchmark requests, storage conversion follows the shared synthetic
-catalog convention: 1 TB is represented as 1024 GB. Every JSON reference
-contains all fields in `product_schema.json`; missing and inapplicable values
-are explicitly `null`.
+Pour les demandes JSON, la convention publique est 1 TB = 1024 GB. Chaque référence JSON contient tous les champs de `product_schema.json` ; les valeurs absentes ou non applicables sont explicitement `null`. Les unités techniques et contenus des données originales restent inchangés.

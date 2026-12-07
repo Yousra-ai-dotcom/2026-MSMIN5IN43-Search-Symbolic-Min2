@@ -18,9 +18,9 @@ archives sources, elles, sont immuables.
 | cost_tokens | Moyenne des tokens cumulés, tous cas n=30/tâche/méthode |
 | cost_latency_mean | Moyenne de la durée autour du moteur, ms, tous cas n=30 |
 | cost_latency_median | Médiane de cette durée, ms, tous cas n=30 |
-| retries_json | Cas retentés, récupérations opérationnelles et strictes ; n=30 |
-| retries_dsl | Même lecture pour les 28 recherches DSL |
-| retries_config | Même lecture pour les 28 configurations évaluables |
+| nouvelles tentatives_json | Cas retentés, récupérations opérationnelles et strictes ; n=30 |
+| nouvelles tentatives_dsl | Même lecture pour les 28 recherches DSL |
+| nouvelles tentatives_config | Même lecture pour les 28 configurations évaluables |
 | prompt_evolution_smoke | V1/V2/V3, six cas par tâche/méthode, développement |
 | prompt_evolution_full | Full existants seulement, n=30 JSON, n=28 DSL/Z3 |
 

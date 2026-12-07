@@ -1,8 +1,7 @@
 # Benchmark global hors ligne
 
 Le benchmark charge les mesures réelles existantes ; il ne génère jamais de texte,
-ne contacte pas llama.cpp et ne modifie aucune archive. Le notebook et la future
-interface utilisent la même API Python. Assistance IA déclarée dans le README.
+ne contacte pas llama.cpp et ne modifie aucune archive. Le notebook et l’interface utilisent la même API Python. Assistance IA déclarée dans le README.
 
 ## Exécution
 
@@ -94,11 +93,11 @@ Les JSON à clés dupliquées et constantes non finies sont refusés.
 archives au moment de l'intégration. Toute différence de fichier, même dans un
 rapport, est refusée ; ce manifeste ne doit pas être régénéré pour faire passer
 une archive altérée. Il assure l'intégrité, pas une authentification externe.
-Les données publiques, schémas et références locaux doivent correspondre à leur empreinte dans le manifest. Les validateurs T1/T2 utilisés pour la seule analyse postérieure des retries doivent également correspondre à leurs sources archivées.
+Les données publiques, schémas et références locaux doivent correspondre à leur empreinte dans le manifest. Les validateurs T1/T2 utilisés pour la seule analyse postérieure des nouvelles tentatives doivent également correspondre à leurs sources archivées.
 Les archives ne sont jamais comparées aux prompts actifs d'autres versions.
 
 Limite historique explicite : le premier Smoke T2 V1 ne possède ni copie séparée
-du runner ni prompt_template.txt. Ses six demandes, prompts exacts par tentative,
+du runner ni `prompt_template.txt`. Ses six demandes, prompts exacts par tentative,
 paramètres, hashes de sources et mesures sont présents. Il est reconnu comme
 ce format ancien précis, pas reconstruit ou présenté comme aussi complet que T1.
 Les premières synthèses T2 ne publiaient pas cinq métriques désormais disponibles ;
@@ -117,7 +116,7 @@ T1 : 205 emplacements null et 95 faits fournis en Full ; les hallucinations et
 faits sont analysés sur objets conformes, avec leur couverture, sans lire les
 sorties invalides entre fences. `provided_erased` compte les faits remplacés par
 null, `field_errors` donne les champs incorrects. Aucun score n'est crédité à une
-sortie invalide. Les erreurs backend ne sont jamais des succès.
+sortie invalide. Les erreurs serveur ne sont jamais des succès.
 
 T2 : DSL-029/030 sont des clarifications, hors recherches. `f1_n` et
 `conditions_equivalent_n` indiquent la disponibilité conditionnelle.
@@ -140,9 +139,9 @@ Les trois scores sémantiques ne sont **jamais moyennés entre tâches**. Les tr
 validités opérationnelles ont également des significations différentes ; une
 comparaison doit garder les libellés de tâche et définitions.
 
-## Coûts et retries
+## Coûts et nouvelles tentatives
 
-`wall_ms` est la durée autour du moteur, validations et retries M4 compris,
+`wall_ms` est la durée autour du moteur, validations et nouvelles tentatives M4 compris,
 hors écritures et évaluation sémantique. `engine_ms` est l'agrégat du moteur ;
 ne pas additionner ces deux durées. Tokens entrée/sortie/total et appels incluent
 les tentatives infructueuses. Pour comparer les coûts entre tâches, utiliser

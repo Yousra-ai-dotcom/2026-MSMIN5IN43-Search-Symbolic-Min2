@@ -1,169 +1,120 @@
+# ConstrainAI — Architecture
 
-# ConstrainAI - Architecture
+## 1. Présentation du projet
 
-## 1. Project overview
+ConstrainAI est un assistant de recherche et de configuration d’équipements informatiques utilisant la génération contrainte par LLM.
+Le projet étudie l’effet des méthodes de génération sur la validité des sorties, la qualité sémantique, la latence et la consommation de tokens.
+Il compare quatre méthodes sur trois tâches à format contraignant, avec des vérificateurs indépendants.
 
-ConstrainAI is an intelligent assistant for searching and configuring computer equipment using constrained LLM generation.
+## 2. Tâches de génération
 
-The project investigates how different generation methods affect output validity, semantic quality, latency and token consumption.
+### Tâche 1 — Extraction JSON
 
-The objective is to compare four generation methods across three constrained generation tasks, using independent validators to evaluate the generated outputs.
+Transformer une description de produit en langage naturel en objet JSON conforme à un JSON Schema prédéfini. La sortie est validée indépendamment avec jsonschema.
 
-## 2. Generation tasks
+### Tâche 2 — Génération de requêtes mini-DSL
 
-### Task 1 - JSON generation
+Transformer une demande de recherche en requête conforme à une grammaire formelle. Lark analyse la requête ; celle-ci est exécutée sur le catalogue synthétique et ses identifiants de produits sont comparés aux résultats attendus.
 
-Transform a natural language product description into a structured JSON object that respects a predefined JSON Schema.
+### Tâche 3 — Configuration sous contraintes
 
-The generated output is independently validated using jsonschema.
+Générer une configuration respectant budget, stock, RAM, taille d’écran, équipements obligatoires et compatibilité des connexions.
+Z3 vérifie indépendamment les produits réellement sélectionnés par le LLM, sans les remplacer silencieusement par une autre configuration valide.
 
-### Task 2 - Mini-DSL generation
+## 3. Méthodes de génération
 
-Transform a natural language product search request into a query that respects a formal grammar.
+### M1 — Génération par prompt simple
 
-The query is parsed using Lark and executed against the synthetic product catalog. The returned product identifiers are compared with the expected results.
+Générer une sortie à partir d’un prompt simple, sans imposer de schéma ni de grammaire pendant le décodage.
 
-### Task 3 - Configuration under constraints
+### M2 — Sorties structurées
 
-Generate a computer equipment configuration that satisfies the user's requirements, including budget, stock availability, RAM, screen size, mandatory equipment and connection compatibility.
+Contraindre la structure par JSON Schema. Pour le mini-DSL, la requête est placée dans un objet JSON puis sa grammaire est validée indépendamment.
 
-The generated configuration is independently verified using Z3. The solver must verify the actual products selected by the LLM instead of silently replacing them with another valid configuration.
+### M3 — Décodage guidé par grammaire
 
-## 3. Generation methods
+Restreindre les tokens autorisés avec une grammaire explicite. L’implémentation utilise llama.cpp et GBNF.
 
-### M1 - Baseline
+### M4 — Post-validation et nouvelles tentatives
 
-Generate an output using a simple prompt without enforcing a schema or grammar during generation.
+Générer, valider indépendamment et retenter une sortie invalide avec un retour correctif. Le maximum est de trois tentatives au total.
 
-### M2 - Structured Outputs
+## 4. Chaîne commune
 
-Use JSON Schema-based structured generation to enforce the expected output structure. For the mini-DSL task, the query is returned inside a structured JSON object and its grammar is independently validated.
+1. Charger un cas de benchmark.
+2. Construire le prompt de la tâche.
+3. Choisir une des quatre méthodes.
+4. Générer la sortie du LLM.
+5. Appliquer le vérificateur indépendant.
+6. Évaluer la correction sémantique.
+7. Enregistrer latence, tokens, tentatives et erreurs.
+8. Exporter les résultats.
+9. Analyser et visualiser les résultats dans Jupyter.
 
-### M3 - Grammar-guided decoding
+### Analyse hors ligne après intégration
 
-Use an explicit grammar to restrict the tokens that the model can generate. The implementation uses llama.cpp and GBNF grammars.
+Les trois scripts d’expériences réalisent la génération ci-dessus. `python -m src.benchmark` **ne génère rien** : il charge les archives immuables via `src.analysis`, vérifie empreintes et audits, recalcule les agrégats historiques et exporte JSON/CSV.
 
-### M4 - Post-validation
+La sélection principale explicite est JSON Full V3, DSL Full V3 et Z3 Full V1 : 360 évaluations, 344 principales et 16 particulières. L’historique conserve les 15 expériences et 936 évaluations séparément. Aucune moyenne sémantique globale ; les valeurs inconnues, prompts bruts, sorties, tentatives et manifests sont conservés.
 
-Generate an output, validate it independently and retry with validation feedback when the output is invalid. The maximum number of attempts is limited to three.
+Le notebook réutilise le chargeur et produit des figures PNG/SVG. L’interface Streamlit réutilise la même API sans modèle actif. `src/app.py` distribue cinq pages dans `src/ui/pages/`. Seules des actions explicites de la démonstration interactive appellent le moteur inchangé via `src/ui/services.py`. Les références sont retirées des entrées du moteur puis évaluées après la série demandée.
+Voir [STREAMLIT.md](STREAMLIT.md), [DEMO_SCRIPT.md](DEMO_SCRIPT.md) et [BENCHMARK.md](BENCHMARK.md).
 
-## 4. Shared pipeline
+## 5. Interfaces communes
 
-1. Load a benchmark test case.
-2. Build the task-specific prompt.
-3. Select one of the four generation methods.
-4. Generate the LLM output.
-5. Apply the independent task validator.
-6. Evaluate semantic correctness.
-7. Record latency, token consumption, attempts and errors.
-8. Export the benchmark results.
-9. Analyze and visualize the results in a Jupyter notebook.
-
-### Offline analysis after integration
-
-The generation pipeline above is implemented by the three task-specific live
-runners. `python -m src.benchmark` **does not execute that pipeline**: it only
-loads immutable real archives through `src.analysis`, verifies fingerprints and
-measurement audits, recalculates historical aggregates and exports JSON/CSV.
-
-The explicit primary selection is JSON Full V3, DSL Full V3 and Z3 Full V1:
-360 archived evaluations, 344 main evaluations and 16 special-case evaluations.
-The history view keeps all 15 experiments / 936 evaluations separate. Task-specific
-semantic definitions are never combined into a pooled score. Unknown values stay
-unknown. Raw prompts, outputs, attempts and manifests remain accessible.
-
-The notebook uses this common loader and produces PNG/SVG figures. The future
-Streamlit interface can use the same API without a running model; `src/app.py`
-is still pending. See [BENCHMARK.md](BENCHMARK.md) for the API, scopes and checks.
-
-## 5. Shared interfaces
-
-All team members must use the data structures defined in src/contracts.py.
-
-Each task module must provide a function with the following signature:
+Les membres utilisent les structures de `src/contracts.py`.
+Chaque module de tâche fournit :
 
     def build_prompt(case: TestCase) -> str:
 
-Each validator must provide a function with the following signature:
+Chaque validateur fournit :
 
     def validate(output: str, case: TestCase) -> ValidationResult:
 
-The expected result is reserved for evaluation and must not be included in the generation prompt.
+La réponse attendue est réservée à l’évaluation et exclue du prompt de génération. Le moteur commun implémente les quatre méthodes ; les tâches ne créent pas de moteur LLM distinct.
 
-The shared generation engine is responsible for implementing the four generation methods. Task modules must not implement separate LLM engines.
+## 6. Données communes
 
-## 6. Shared dataset
+`data/catalog.json` contient 16 produits fictifs dans quatre catégories techniques : `laptop`, `monitor`, `keyboard`, `mouse`. Les prix sont en euros.
+La compatibilité est limitée aux types de connexion ; le nombre de ports physiques et les détails matériels sont hors périmètre initial.
 
-The synthetic product catalog is stored in data/catalog.json.
+## 7. Métriques du benchmark
 
-The catalog contains 16 fictional products divided into four categories: laptop, monitor, keyboard and mouse.
+- Taux de validité syntaxique.
+- Taux de satisfaction des contraintes.
+- Validité globale.
+- Score sémantique entre 0 et 1, propre à chaque tâche.
+- Latence totale en millisecondes.
+- Tokens en entrée, en sortie et au total.
+- Nombre de tentatives de génération.
+- Échecs de génération et de validation.
 
-All prices are expressed in euros.
+Pour M4, les coûts incluent toutes les tentatives. Une mesure indisponible reste null, sans valeur inventée. Les méthodes utilisent le même modèle, les mêmes cas et des paramètres comparables.
 
-Compatibility is simplified to connection-type compatibility. Physical port counts and detailed hardware compatibility are outside the initial project scope.
+## 8. Stratégie de test
 
-## 7. Benchmark metrics
+Chaque membre implémente et teste sa tâche. Les tests couvrent sorties valides ou invalides, champs absents, valeurs inattendues, bornes et échecs pertinents. T3 couvre aussi les exigences infaisables et les erreurs du solveur.
+Le moteur traite indisponibilité, délais et erreurs de génération. Les tests d’intégration vérifient le fonctionnement des trois tâches avec la chaîne commune.
 
-The benchmark compares the following metrics:
+## 9. Livrables
 
-- Syntax validity rate.
-- Constraint satisfaction rate.
-- Overall validity rate.
-- Semantic quality score between 0 and 1.
-- Total generation latency in milliseconds.
-- Prompt token consumption.
-- Completion token consumption.
-- Total token consumption.
-- Number of generation attempts.
-- Generation and validation failures.
+- Code Python et vérificateurs indépendants.
+- Jeux synthétiques et cas de benchmark.
+- Tests pytest exécutables et résultats de benchmark.
+- Notebook Jupyter avec analyse et visualisations comparatives.
+- Démonstration fonctionnelle et README complet.
+- Instructions reproductibles d’installation et d’exécution ; slides finales encore à préparer séparément.
 
-For post-validation, latency and token consumption must include all generation attempts.
+## 10. Reproductibilité et sécurité
 
-Unavailable measurements must be represented by null values instead of invented results.
+Les dépendances directes sont épinglées ; les dépendances transitives ne sont pas verrouillées. Les métadonnées historiques du modèle sont conservées, mais son empreinte de poids n’a pas été archivée. Voir [INSTALLATION.md](INSTALLATION.md) et [LICENCES.md](LICENCES.md).
+Ne jamais committer clés API, identifiants secrets, fichiers d’environnement réels, poids, environnements virtuels ou caches.
+Prévoir un plan B si le modèle ou un service manque. Toute démonstration simulée est explicitement identifiée et n’est pas présentée comme une expérience réelle.
 
-All generation methods should use the same model, test cases and comparable generation parameters.
+## 11. Références
 
-## 8. Testing strategy
+- Notebooks du cours : 03c_Constrained_Decoding_Python.ipynb et 03_Structured_Outputs.ipynb.
+- Willard et Louf, *Efficient Guided Generation for Large Language Models*, arXiv:2307.09702 (titre bibliographique original).
+- Documentations llama.cpp/GBNF, JSON Schema, Lark et Z3.
 
-Each team member is responsible for implementing and testing their own task.
-
-Tests must cover valid outputs, invalid outputs, missing fields, unexpected values, boundary conditions and relevant failure scenarios.
-
-The configuration task must also cover infeasible requirements and solver failures.
-
-The shared engine must handle model unavailability, timeouts and generation errors.
-
-Integration tests must verify that the three tasks work with the shared pipeline.
-
-## 9. Project deliverables
-
-- Python source code.
-- Independent validators.
-- Synthetic datasets and benchmark cases.
-- Executable pytest tests.
-- Benchmark results.
-- Jupyter notebook with comparative analysis and visualizations.
-- Functional demonstration.
-- Complete README.
-- Presentation slides.
-- Reproducible installation and execution instructions.
-
-## 10. Reproducibility and security
-
-Dependencies and model versions must be documented and fixed once validated.
-
-API keys, credentials, real environment files, model weights, virtual environments and caches must never be committed.
-
-The project must include an alternative demonstration plan in case the model or an external service is unavailable.
-
-Any mocked demonstration must be clearly identified and must not be presented as a real experimental result.
-
-## 11. References
-
-- Course notebook: 03c_Constrained_Decoding_Python.ipynb.
-- Course notebook: 03_Structured_Outputs.ipynb.
-- Willard and Louf, Efficient Guided Generation for LLMs, arXiv:2307.09702.
-- llama.cpp and GBNF documentation.
-- JSON Schema documentation.
-- Lark documentation.
-- Z3 documentation.
+L’inventaire bibliographique complet est dans [REFERENCES.md](REFERENCES.md). Le seul correctif actif du client LLM pendant la finalisation concerne les valeurs de configuration vides ; il ne modifie ni les paramètres explicites ni les archives.
