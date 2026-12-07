@@ -21,7 +21,21 @@ Les 15 expériences contiennent 936 évaluations. La comparaison finale épingle
 
 La génération contrainte améliore surtout la forme et ne garantit ni fidélité ni contraintes métier. Les scores sémantiques des trois tâches ne sont pas moyennés. Les comparaisons de prompts sont du développement après observation, pas une évaluation indépendante. V2 T3 est négative ; V3 T3 améliore certaines configurations mais échoue sur les refus ; M4 ne récupère aucun cas T3. Les limites de cache/latence, de provenance du premier Smoke T2 et d’absence d’empreinte historique des poids sont conservées dans les rapports.
 
-Contributions : @adamazouzi a réalisé T1 initiale ; @Yousra-ai-dotcom a réalisé T2 et le moteur partagé, puis les corrections/campagnes T1 et l’intégration benchmark/notebook/interface ; @aya-aitelcadi a réalisé T3 initiale. Les campagnes/finalisations T3 ont été vérifiées avec @Yousra-ai-dotcom. L’assistance ChatGPT/Codex pour code, tests, documentation et analyse est déclarée dans le README. Les contributions et décisions restent explicables par les membres.
+
+**Contributions et organisation du travail :**
+
+- @adamazouzi : développement initial de T1 JSON, schéma, prompts, grammaire, validateur et benchmark.
+- @Yousra-ai-dotcom : conception de l'architecture commune, moteur M1–M4, développement de T2 DSL, corrections et campagnes T1, vérification de la finalisation T3, intégration des trois tâches, benchmark global, notebook et interface Streamlit.
+- @aya-aitelcadi : développement initial de T3 Z3, formalisation des contraintes, grammaire, validateur, cas expérimentaux et tests.
+
+Le travail collaboratif est traçable à travers les branches individuelles, les commits progressifs et les trois Pull Requests internes intégrées au projet.
+
+**Assistance IA :** ChatGPT et Codex ont été utilisés par @Yousra-ai-dotcom, Codex par @adamazouzi et Claude par @aya-aitelcadi, comme outils d'assistance au développement, à la résolution de problèmes techniques, aux tests et à la documentation.
+
+Les membres du groupe ont participé aux choix techniques, à la définition du protocole expérimental, à l'exécution des expériences, à l'interprétation des résultats et à la validation du projet. Les résultats présentés reposent sur des exécutions réelles et sont conservés dans les archives expérimentales.
+
+Les contributions individuelles, les décisions techniques et les preuves expérimentales sont documentées dans le README et les rapports du projet.
+
 
 ## Vérifications
 

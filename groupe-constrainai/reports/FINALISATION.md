@@ -10,7 +10,7 @@ La référence distante locale `origin/groupe-constrainai` et HEAD sont identiqu
 
 | Élément | Modification et preuve |
 |---|---|
-| README | Réécriture autour du projet réalisé, des trois tâches, des quatre méthodes, des résultats réels, de l’installation, des contributions, de l’assistance IA et des limites. Les slides manquantes sont explicitement signalées. |
+| README | Documentation du projet, des trois tâches, des quatre méthodes, des résultats expérimentaux, de l'installation et des limites. Présentation des contributions individuelles, de l'organisation collaborative, de la traçabilité du développement et de l'utilisation des assistants IA. Les slides manquantes sont explicitement signalées. |
 | Installation | [Guide commun](../docs/INSTALLATION.md) : Python, dépendances, analyse hors ligne, notebook, tests, Streamlit, configuration, llama.cpp et téléchargement officiel. Les commandes proposées ne sont pas présentées comme des commandes historiques exactes. Les paramètres T2 sont explicites, sans modification des sources archivées. |
 | Client LLM | Seuls les replis des deux variables d’environnement vides `LLM_BASE_URL` et `LLM_MODEL` changent dans `src/llm.py`. Les paramètres explicites, les requêtes de génération et le reste du client sont identiques. Quatre nouveaux tests couvrent valeurs absentes, vides, exemple `.env` et valeurs explicites. |
 | Licences | MIT confirmée par @Yousra-ai-dotcom pour code et données du groupe ; notice amont conservée dans [LICENSE](../LICENSE). [Inventaire officiel](../docs/LICENCES.md), sans redistribution des dépendances ni des poids. |
@@ -67,7 +67,40 @@ Prompts finaux, schémas, grammaires, validateurs, données, références, moteu
 
 Les contrôles portent sur tous les fichiers suivis ou proposés : motifs de secrets, `.env`, poids/environnements, chemins personnels, adresses personnelles et fichiers de plus de 5 Mio. La notice de licence amont est maintenue. Les résultats détaillés et l’état des liens sont consignés dans [FINALISATION_VERIFICATION.json](FINALISATION_VERIFICATION.json). Les 208 liens documentaires locaux sont valides ; 33 sources externes des guides et inventaires répondent sans erreur HTTP. Aucun fichier proposé ne dépasse 1 Mio (le notebook est le plus volumineux). Un contrôle automatique par motifs ne remplace pas la relecture humaine du diff.
 
-`git diff --check` et un contrôle complémentaire des blancs des nouveaux fichiers sont exécutés. La liste exacte, incluant la francisation et l’interface encore non publiées, est dans [FR_FICHIERS.txt](FR_FICHIERS.txt), identique à [PUBLICATION_FILES.txt](ui/PUBLICATION_FILES.txt). La liste contient **111 fichiers : 56 modifiés et 55 nouveaux**, contre les 101 proposés avant ces corrections. Aucun ajout automatique à l’index.
+Les contrôles de finalisation ont inclus `git diff --check` et une vérification complémentaire des nouveaux fichiers.
+
+Les listes [FR_FICHIERS.txt](FR_FICHIERS.txt) et [PUBLICATION_FILES.txt](ui/PUBLICATION_FILES.txt) documentent le périmètre historique de la finalisation technique.
+
+L'interface Streamlit, la francisation et les corrections techniques ont été publiées dans le commit `a51446e` sur la branche `groupe-constrainai`.
+
+## Traçabilité du développement et assistance IA
+
+Le développement de ConstrainAI repose sur une organisation collaborative entre les trois membres du groupe, avec une répartition des responsabilités par tâche et une intégration progressive des contributions.
+
+Les éléments suivants documentent la démarche de travail :
+
+- L'historique des commits individuels.
+- Les branches de développement propres à chaque membre.
+- Les trois Pull Requests internes.
+- Les différentes versions des prompts et leurs évolutions.
+- Les archives des 15 expériences et des 936 évaluations réalisées.
+- Les tests automatisés et les rapports de vérification.
+- Les décisions techniques et méthodologiques documentées.
+
+Les assistants IA utilisés sont :
+
+| Membre | Assistant utilisé |
+|---|---|
+| @Yousra-ai-dotcom | ChatGPT et Codex |
+| @adamazouzi | Codex |
+| @aya-aitelcadi | Claude |
+
+Ces outils ont accompagné le développement, la résolution de problèmes techniques, les tests et la documentation.
+
+Les membres du groupe restent responsables des choix techniques, du protocole expérimental, de l'interprétation des résultats, de la validation des contributions et de la maîtrise du code.
+
+Les résultats expérimentaux proviennent d'exécutions réelles du modèle local et non de valeurs fictives produites par les assistants IA.
+
 
 ## Éléments restant à valider avant livraison
 
