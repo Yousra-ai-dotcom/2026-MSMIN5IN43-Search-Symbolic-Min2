@@ -387,10 +387,14 @@ Voir [les licences détaillées](docs/LICENCES.md).
 
 La liste complète des ressources utilisées est disponible dans [REFERENCES.md](docs/REFERENCES.md).
 
+## Présentation du projet
+
+La présentation de soutenance est disponible au format PDF :
+
+[Présentation ConstrainAI](slides/ConstrainAI_Presentation.pdf)
+
 ### Livraison
 
 Le projet comprend le code source, les données synthétiques, les tests automatisés, les archives expérimentales, le benchmark, le notebook d’analyse et l’interface Streamlit.
-
-Les supports de soutenance seront disponibles dans le dossier [slides](slides/).
 
 La soumission est réalisée via la [Pull Request nº 4](https://github.com/jsboigeEPF/2026-MSMIN5IN43-Search-Symbolic-Min2/pull/4), actuellement en brouillon.
